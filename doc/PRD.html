@@ -376,7 +376,7 @@
       <ul>
         <li><strong>Agent Team / 单 Claude session</strong>：按 phase 执行的合同方</li>
         <li><strong>用户本人</strong>：合并 PR 前的 review 依据</li>
-        <li><strong>未来的面试官</strong>：通过 README / 视频间接读到 PRD 衍生的叙事</li>
+        <li><strong>未来的面试官</strong>：通过 README 间接读到 PRD 衍生的叙事</li>
       </ul>
     </section>
 
@@ -398,12 +398,12 @@
           <tr><td>Phase 1</td><td>单 Claude session（坚持 Agent Team 则用 2 个 teammate：backend + frontend）</td><td>交付物链式依赖（infra → backend → frontend），整体 8-10h</td></tr>
           <tr><td>Phase 2</td><td>Agent Team</td><td>不同 sub-agent 角色 + 前端事件展示真正并行</td></tr>
           <tr><td>Phase 3</td><td>Agent Team</td><td>critic / cost tracking / eval dataset 三件事独立</td></tr>
-          <tr><td>Phase 4</td><td>Agent Team 写脚本</td><td>insight 撰写 + 视频录制必须用户亲自做</td></tr>
+          <tr><td>Phase 4</td><td>Agent Team 写脚本</td><td>insight 撰写必须用户亲自做</td></tr>
         </tbody>
       </table>
 
       <h3>2.3 用户拥有叙事写作</h3>
-      <p>Agent 不要替用户起草：技术博客、README marketing 文案、简历段落、面试自述、Phase 4 的 5 条 insight、视频解说稿。可以引导结构、提出反问、对草稿做反馈——文字必须由用户自己产出，作为内化证明。</p>
+      <p>Agent 不要替用户起草：技术博客、README marketing 文案、简历段落、面试自述、Phase 4 的 5 条 insight。可以引导结构、提出反问、对草稿做反馈——文字必须由用户自己产出，作为内化证明。</p>
 
       <h3>2.4 Tier 分级（决定协作节奏）</h3>
       <p>具体 Tier 含义见 <code>CLAUDE.md §Per-module 协作模式</code>。本文档每个 R 项标注其 Tier：</p>
@@ -486,7 +486,6 @@
             <span class="req-id">R8 · 联调跑通</span><span class="pill tier3">Tier 3</span> 启动三服务 + backend + frontend，浏览器输入「DeepSeek V4 是什么」，看到流式答案 + ≥ 3 个引用。
             <ul class="acc-list">
               <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">e2e-stream</span><span>同 R4 / R5（端到端贯通的机器化证据）</span></li>
-              <li><span class="acc-pill acc-human">人工</span><span class="acc-name">demo-screencast</span><span>30 秒 demo 录屏留档</span></li>
             </ul>
           </li>
         </ul>
@@ -734,7 +733,6 @@ R1 / R2 是 Tier 1：动手前先问"要不要先自己想 10 分钟"，单次 e
           <li>LLM-as-judge 评估脚本（Phase 4）</li>
           <li>三组 A/B 对比跑 + 数据表 + insight（Phase 4）</li>
           <li>README 重写（Phase 4）</li>
-          <li>录制视频（Phase 4）</li>
           <li>测试覆盖率追求（5 个关键路径足够）</li>
         </ul>
       </section>
@@ -769,12 +767,12 @@ PR 不提交。prompt 日志存 tmp/prompts/phase-3-engineering-soul.md。</code
       <div class="meta-row">
         <span><strong>时间预算</strong>10-12h</span>
         <span><strong>分支</strong><code>phase-4-measurement-insights</code></span>
-        <span><strong>形式</strong>Agent Team 写脚本 + 用户写 insight / 录视频</span>
+        <span><strong>形式</strong>Agent Team 写脚本 + 用户写 insight</span>
       </div>
 
       <section id="p4-goal" class="anchor-target">
         <h3>6.1 目标 / 输入</h3>
-        <p><strong>目标</strong>：跑评估、出数据、写 insight、录视频。<strong>这个 phase 完成与否决定整个项目能不能进面试</strong>（详见 PROJECT.md §5.5）。</p>
+        <p><strong>目标</strong>：跑评估、出数据、写 insight。<strong>这个 phase 完成与否决定整个项目能不能进面试</strong>（详见 PROJECT.md §5.5）。</p>
         <p><strong>输入状态</strong>：Phase 3 已合并，critic-actor + cost tracking + <code>eval/dataset.jsonl</code>（用户已完成人工标注）。</p>
       </section>
 
@@ -833,14 +831,6 @@ PR 不提交。prompt 日志存 tmp/prompts/phase-3-engineering-soul.md。</code
               <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">cross-provider-check</span><span>5 query × 2 provider，judge 分数差距 ≥ 2 分的 query 数 ≤ 1</span></li>
             </ul>
           </li>
-          <li>
-            <span class="req-id">R7 · 5 分钟视频</span><span class="pill tier3">Tier 3</span> 由用户录，agent <strong>只准备大纲</strong>。结构：30s demo / 1m 决策 / 3m insight / 30s v2。
-            <ul class="acc-list">
-              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">readme-video</span><span>README 含 youtube/bilibili/loom 链接</span></li>
-              <li><span class="acc-pill acc-human">人工</span><span class="acc-name">video-self-recorded</span><span>视频是用户自己录的，链接可访问，时长 4-7 分钟</span></li>
-              <li><span class="acc-pill acc-human">人工</span><span class="acc-name">video-key-phrases</span><span>视频内容能听到 ≥ 3 次「意外发现……」或「如果重做……」</span></li>
-            </ul>
-          </li>
         </ul>
       </section>
 
@@ -875,14 +865,13 @@ R2 / R3 / R5 是 Tier 1：每个动手前问"要不要先自己想 10 分钟"。
 
 特别注意：
 - R5 的 5 条 insight 不要替用户写！候选可以列 10 个，最终选 + 改写必须用户做
-- R7 视频也不要替用户录，只提供大纲
 - R2 judge prompt 必须验证稳定性（跨次波动）
 - R6 跨 provider 差异定义：同一 query 在两个 provider 下的 judge 分数差距 ≥ 2 分算"差异 ≥ 20%"
 
 完成后：
 - 准备 PR 不要提交
 - PR description 列出本 phase 跑出来的全部对比数据（不是 insight，只是数字）
-- 提醒用户：写 insight + 录视频是用户的事，不是 agent 的
+- 提醒用户：写 insight 是用户的事，不是 agent 的
 
 prompt 日志存 tmp/prompts/phase-4-measurement-insights.md。</code></pre>
       </section>
@@ -901,7 +890,7 @@ Phase 2 (multi-agent)
 Phase 3 (critic + cost + eval data) ──┐
                                        │
                                        ▼
-                              Phase 4 (eval + insight + video)</div>
+                              Phase 4 (eval + insight)</div>
       <p>线性依赖，<strong>不要跳级跑 phase</strong>（比如先做 critic 再补拆解会让 critic 没东西可批）。</p>
     </section>
 
@@ -916,7 +905,7 @@ Phase 3 (critic + cost + eval data) ──┐
           <tr><td>Phase 2 跨 provider JSON 输出 &lt; 80% 通过</td><td>换 prompt 策略（few-shot 或 fence 格式），不要换 provider 让 demo 锁死 Claude</td></tr>
           <tr><td>Phase 3 critic 出现无限互怼</td><td>立刻加迭代上限硬截断 + 报 bug，<strong>不能 ship 一个会烧钱的循环</strong></td></tr>
           <tr><td>Phase 4 数据跑出来 insight 反直觉</td><td>那就是最值钱的 insight，<strong>不要隐藏，反而写进 README</strong></td></tr>
-          <tr><td>整体超 60h</td><td>砍 Phase 4 的 R3-C（cache 对比组），保 R3-A + R3-B + R5 + R7。<strong>不能砍 R5 / R7</strong>，那是项目灵魂</td></tr>
+          <tr><td>整体超 60h</td><td>砍 Phase 4 的 R3-C（cache 对比组），保 R3-A + R3-B + R5。<strong>不能砍 R5</strong>，那是项目灵魂（insight）</td></tr>
         </tbody>
       </table>
     </section>
