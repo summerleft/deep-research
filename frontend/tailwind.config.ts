@@ -24,8 +24,9 @@ const config: Config = {
         critic: "var(--critic)",
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
-        mono: ["var(--font-jetbrains)", "SF Mono", "Menlo", "monospace"],
+        // Inter / JetBrains Mono 若本机已装则用，否则平滑回退系统字体（不依赖网络下载）
+        sans: ["Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"],
+        mono: ['"JetBrains Mono"', '"SF Mono"', "ui-monospace", "Menlo", "Monaco", "monospace"],
       },
     },
   },
