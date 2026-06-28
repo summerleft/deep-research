@@ -1,7 +1,7 @@
 // SSE Phase 1 最小事件集（TD §6.1）。后续 phase 在此扩展。
 export type ResearchEvent =
   | { type: 'text'; delta: string }
-  | { type: 'source'; url: string; title: string }
+  | { type: 'source'; id: string; url: string; title: string } // id = registry 分配的稳定 id（如 S3）
   | { type: 'done' }
   | { type: 'error'; message: string; suggested_action: string };
 

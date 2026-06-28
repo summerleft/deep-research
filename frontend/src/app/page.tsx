@@ -16,7 +16,7 @@ const EXAMPLES = [
   { tag: "时效", q: "上周关于 AI Agent 评测的关键论文" },
 ];
 
-interface Source { url: string; title: string; }
+interface Source { id: string; url: string; title: string; }
 
 export default function Home() {
   const [query, setQuery] = useState("");
@@ -38,7 +38,7 @@ export default function Home() {
       for await (const ev of apiStream("/api/research", { query: trimmed }, ac.signal)) {
         if (ev.type === "text") setText((t) => t + ev.delta);
         else if (ev.type === "source")
-          setSources((s) => (s.some((x) => x.url === ev.url) ? s : [...s, { url: ev.url, title: ev.title }]));
+          setSources((s) => (s.some((x) => x.id === ev.id) ? s : [...s, { id: ev.id, url: ev.url, title: ev.title }]));
         else if (ev.type === "error") setError(ev.message);
       }
     } catch (e) {
@@ -169,9 +169,9 @@ function ResultView({ query, text, sources, running, error }: {
         <section className="mt-10 border-t border-border pt-6">
           <SectionTitle icon={<Link2 className="h-3.5 w-3.5" />}>{`引用来源 · ${sources.length}`}</SectionTitle>
           <ol className="space-y-2">
-            {sources.map((s, i) => (
-              <li key={s.url} className="flex gap-2 text-sm">
-                <span className="shrink-0 font-mono text-text-3">[{i + 1}]</span>
+            {sources.map((s) => (
+              <li key={s.id} className="flex gap-2 text-sm">
+                <span className="shrink-0 font-mono text-text-3">[{s.id}]</span>
                 <a href={s.url} target="_blank" rel="noopener noreferrer" className="break-all text-accent hover:underline">
                   {s.title || s.url}
                 </a>

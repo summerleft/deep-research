@@ -4,7 +4,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:3001";
 // SSE Phase 1 事件集，与 backend src/agent/events.ts 对齐（TD §6.1）
 export type ResearchEvent =
   | { type: "text"; delta: string }
-  | { type: "source"; url: string; title: string }
+  | { type: "source"; id: string; url: string; title: string } // id = 后端 registry 的稳定 id（如 S3）
   | { type: "done" }
   | { type: "error"; message: string; suggested_action: string };
 

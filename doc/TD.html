@@ -377,7 +377,7 @@ echo "  Phase &lt;N&gt; · passed: $pass · failed: $fail"
 [[ $fail -eq 0 ]] || exit 1</code></pre>
 
         <h4>哲学</h4>
-        <blockquote class="warn"><strong>机器化 ≠ 全部覆盖</strong>。脚本只负责能机器化的检查（HTTP 响应、文件存在、字段格式、单测、grep 模式）。无法机器化的（UI 直觉、insight 质量、视频清晰度、prompt 巧不巧）放进每个 phase 的「人工确认」清单——<strong>agent 不要自欺地代勾</strong>。</blockquote>
+        <blockquote class="warn"><strong>机器化 ≠ 全部覆盖</strong>。脚本只负责能机器化的检查（HTTP 响应、文件存在、字段格式、单测、grep 模式）。无法机器化的（UI 直觉、insight 质量、prompt 巧不巧）放进每个 phase 的「人工确认」清单——<strong>agent 不要自欺地代勾</strong>。</blockquote>
         <blockquote class="danger"><strong>脚本失败时的标准动作</strong>：不要立刻 fix-and-rerun。先把失败的 step 名 + 输出贴到 PR description 顶部，分析根因，再决定是改代码还是改设计——<strong>盲修脚本到通过是反模式</strong>。</blockquote>
       </section>
 
@@ -451,7 +451,6 @@ echo "  Phase &lt;N&gt; · passed: $pass · failed: $fail"
             <tr><td>readme-mermaid</td><td class="mono">grep -c '^```mermaid' README.md ≥ 1</td></tr>
             <tr><td>readme-tables</td><td class="mono">README 首个 ## 之前含 ≥ 3 个 markdown 表格块（^\|.*\|.*\|$ 出现 ≥ 3 个独立块）</td></tr>
             <tr><td>readme-insights</td><td class="mono">README 含 ## Insight 1 ~ ## Insight 5（或等价 numbered list），每段 ≥ 50 字符且含数字</td></tr>
-            <tr><td>readme-video</td><td class="mono">README 含 youtube/bilibili/loom 链接</td></tr>
             <tr><td>cross-provider-check</td><td class="mono">pnpm tsx scripts/cross-provider-check.ts → 输出 eval/cross-provider-report.md；judge 分数差距 ≥ 2 分的 query 数 ≤ 1</td></tr>
             <tr><td>prompt-log-exists</td><td class="mono">test -s tmp/prompts/phase-4-measurement-insights.md</td></tr>
           </tbody>

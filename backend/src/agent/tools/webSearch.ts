@@ -3,6 +3,7 @@
 import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { env } from '../../env.js';
+import type { SourceRegistry, RegisteredSource } from '../sourceRegistry.js';
 
 interface TavilyResult {
   title: string;
@@ -11,7 +12,8 @@ interface TavilyResult {
 }
 
 export function makeWebSearchTool(
-  onSource: (s: { url: string; title: string }) => void,
+  registry: SourceRegistry,
+  emitSource: (s: RegisteredSource) => void,
   maxCalls = 3,
 ) {
   let calls = 0;
@@ -57,11 +59,15 @@ export function makeWebSearchTool(
 
         const data = (await res.json()) as { results?: TavilyResult[] };
         const results = data.results ?? [];
-        for (const r of results) onSource({ url: r.url, title: r.title });
 
-        const formatted =
-          results.map((r, i) => `[${i + 1}] ${r.title}\n${r.url}\n${r.content}`).join('\n\n') ||
-          'No results found.';
+        // 每条结果登记进 registry → 拿稳定 id；首次见到才发 source 事件（去重）。
+        // 返回给模型的文本带 [S#]，模型只能引用这些 id（部件②）。
+        const lines = results.map((r) => {
+          const { source, isNew } = registry.add(r.url, r.title);
+          if (isNew) emitSource(source);
+          return `[${source.id}] ${r.title}\n${r.url}\n${r.content}`;
+        });
+        const formatted = lines.join('\n\n') || 'No results found.';
         return { content: [{ type: 'text', text: formatted }] };
       } catch (e) {
         return {
