@@ -69,6 +69,7 @@ Tier 1 模块——出 5 道高级 AI 应用工程师视角的面试题。
 
 ## Source-of-truth 文档
 
+- `doc/PROGRESS.md` — **当前进度 / 怎么跑 / 下一步 / 关键决策与坑**（live status）。**新会话先读这个**再读下面的规格。
 - `doc/PROJECT.md` — 愿景、技术决策、4 周 MVP 计划、面试自答。任何工作前先读。
 - `doc/PRD.html` — 4 个 phase 的产品规格（目标 / R 项 / 验收 / Out of Scope / 启动 Prompt）。Agent Team / 单 Claude 按 phase 执行的合同。
 - `doc/TD.html` — 技术设计（锁定栈 / 工程纪律 / 命名约定 / 验收脚本骨架 / 前端设计系统 / SSE 事件目录 / Zod & DB schema / 跨 provider 协议）。PRD 用 `[TD §X]` 引用。
