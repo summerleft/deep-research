@@ -22,3 +22,6 @@ build/
 
 # Logs
 *.log
+
+# 个人学习笔记（按用户要求 gitignore）
+interview-notes.html
