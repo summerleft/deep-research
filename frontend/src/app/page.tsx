@@ -5,6 +5,8 @@ import {
   AlertTriangle, ArrowRight, Bookmark, Cpu, History, Lightbulb,
   Link2, Loader2, Moon, Plus, Sun,
 } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { apiStream } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 
@@ -158,10 +160,10 @@ function ResultView({ query, text, sources, running, error }: {
         </div>
       )}
 
-      <article className="report">
-        {text}
+      <div className="prose max-w-none">
+        <ReactMarkdown remarkPlugins={[remarkGfm]}>{text}</ReactMarkdown>
         {running && <span className="ml-0.5 inline-block h-4 w-[2px] animate-pulse bg-accent align-middle" />}
-      </article>
+      </div>
 
       {sources.length > 0 && (
         <section className="mt-10 border-t border-border pt-6">
