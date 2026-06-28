@@ -10,4 +10,10 @@ if (existsSync(rootEnvPath)) {
 
 export const env = {
   backendPort: Number(process.env.BACKEND_PORT ?? 3001),
+  // R3 · LiteLLM 路由
+  anthropicBaseUrl: process.env.ANTHROPIC_BASE_URL ?? 'http://localhost:4000',
+  litellmMasterKey: process.env.LITELLM_MASTER_KEY ?? 'sk-litellm-dev-local',
+  llmModel: process.env.LLM_MODEL ?? 'deepseek-v4',
+  // R4 · Tavily web_search
+  tavilyApiKey: process.env.TAVILY_API_KEY ?? '',
 };

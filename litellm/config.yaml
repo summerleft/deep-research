@@ -1,0 +1,21 @@
+# LiteLLM Proxy 路由配置（Phase 1 R3）
+# backend 经 Anthropic 协议访问 /v1/messages；请求里的 model 字段填下面的 model_name 别名。
+# 别名 → 真实 provider model 的映射集中在这里，backend 代码只认别名（不写死 deepseek/xxx）。
+model_list:
+  # dev 默认：DeepSeek V4。
+  # 注意：deepseek-chat / deepseek-reasoner 将于 2026-07-24 弃用，直接用 v4-flash（fact-checked 2026-06-28）。
+  # 若该 model id 被 LiteLLM 拒绝，可临时回退 deepseek/deepseek-chat（弃用日前仍可用）。
+  - model_name: deepseek-v4
+    litellm_params:
+      model: deepseek/deepseek-v4-flash
+      api_key: os.environ/DEEPSEEK_API_KEY
+
+  # demo 切 Claude（dev 期 ANTHROPIC_API_KEY 可空，仅 demo 时填）。
+  - model_name: claude
+    litellm_params:
+      model: anthropic/claude-opus-4-8
+      api_key: os.environ/ANTHROPIC_API_KEY
+
+general_settings:
+  # backend 以此 key 鉴权到代理（≠ 真实 provider key）。
+  master_key: os.environ/LITELLM_MASTER_KEY
