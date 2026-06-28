@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DeepResearch · TD（技术设计文档）</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-elevated: #f6f8fa;
+    --bg-hover: #eaeef2;
+    --border: #d0d7de;
+    --border-strong: #afb8c1;
+    --text-1: #1f2328;
+    --text-2: #59636e;
+    --text-3: #818b98;
+    --accent: #0969da;
+    --accent-bg: rgba(9,105,218,0.10);
+    --running: #bf8700;
+    --success: #1a7f37;
+    --critic: #8250df;
+    --danger: #cf222e;
+    --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: var(--font-ui);
+    color: var(--text-1);
+    background: var(--bg);
+    line-height: 1.65;
+    font-size: 15px;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 0;
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+  nav.toc {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 100vh;
+    overflow-y: auto;
+    padding: 28px 20px;
+    border-right: 1px solid var(--border);
+    background: var(--bg-elevated);
+    font-size: 13px;
+  }
+  nav.toc h2 {
+    font-size: 12px;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin: 0 0 12px;
+    font-weight: 600;
+  }
+  nav.toc ul { list-style: none; padding: 0; margin: 0 0 18px; }
+  nav.toc li { margin: 4px 0; }
+  nav.toc a {
+    color: var(--text-2);
+    text-decoration: none;
+    display: block;
+    padding: 4px 8px;
+    border-radius: 4px;
+  }
+  nav.toc a:hover { background: var(--bg-hover); color: var(--text-1); }
+  nav.toc .l2 { padding-left: 16px; font-size: 12.5px; }
+  main {
+    padding: 40px 56px 120px;
+    max-width: 880px;
+    line-height: 1.75;
+  }
+  h1 {
+    font-size: 28px;
+    margin: 0 0 6px;
+    line-height: 1.3;
+  }
+  .subtitle {
+    color: var(--text-2);
+    font-size: 14px;
+    margin-bottom: 32px;
+  }
+  h2 {
+    font-size: 22px;
+    margin: 56px 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    line-height: 1.3;
+  }
+  h3 {
+    font-size: 17px;
+    margin: 28px 0 10px;
+    color: var(--text-1);
+  }
+  h4 {
+    font-size: 14px;
+    margin: 18px 0 8px;
+    color: var(--text-2);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 600;
+  }
+  p, ul, ol { margin: 10px 0; }
+  ul, ol { padding-left: 24px; }
+  li { margin: 4px 0; }
+  code {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    background: var(--bg-elevated);
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    font-family: var(--font-mono);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  pre code { background: transparent; border: none; padding: 0; }
+  blockquote {
+    margin: 14px 0;
+    padding: 12px 16px;
+    border-left: 3px solid var(--accent);
+    background: var(--accent-bg);
+    color: var(--text-1);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote.warn {
+    border-left-color: var(--running);
+    background: rgba(191,135,0,0.08);
+  }
+  blockquote.danger {
+    border-left-color: var(--danger);
+    background: rgba(207,34,46,0.08);
+  }
+  table {
+    border-collapse: collapse;
+    margin: 14px 0;
+    font-size: 14px;
+    width: 100%;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: var(--bg-elevated); font-weight: 600; }
+  td.mono, th.mono { font-family: var(--font-mono); font-size: 12.5px; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    margin-right: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text-2);
+  }
+  .pill.phase { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+  .pill.warn { background: rgba(191,135,0,0.10); border-color: var(--running); color: var(--running); }
+  .pill.ok { background: rgba(26,127,55,0.10); border-color: var(--success); color: var(--success); }
+  .ref {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--accent);
+    background: var(--accent-bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+    text-decoration: none;
+    border: 1px solid transparent;
+  }
+  .ref:hover { border-color: var(--accent); }
+  .swatch {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    margin-right: 6px;
+    border: 1px solid var(--border);
+    vertical-align: -2px;
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 56px 0;
+  }
+  .anchor-target { scroll-margin-top: 20px; }
+  .ascii {
+    font-family: var(--font-mono);
+    white-space: pre;
+    padding: 16px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.55;
+    overflow-x: auto;
+  }
+  .kbd {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="toc">
+    <h2>TD 目录</h2>
+    <ul>
+      <li><a href="#intro">0 · 文档说明</a></li>
+      <li><a href="#stack">1 · 锁定栈</a></li>
+      <li class="l2"><a href="#stack">1.1 编排架构模式</a></li>
+      <li><a href="#discipline">2 · 跨 phase 工程纪律</a></li>
+      <li><a href="#naming">3 · 命名约定</a></li>
+      <li><a href="#verify">4 · 验收脚本架构</a></li>
+      <li class="l2"><a href="#verify-skeleton">4.1 骨架与哲学</a></li>
+      <li class="l2"><a href="#verify-p1">4.2 Phase 1 step</a></li>
+      <li class="l2"><a href="#verify-p2">4.3 Phase 2 step</a></li>
+      <li class="l2"><a href="#verify-p3">4.4 Phase 3 step</a></li>
+      <li class="l2"><a href="#verify-p4">4.5 Phase 4 step</a></li>
+      <li><a href="#design-system">5 · 前端设计系统</a></li>
+      <li class="l2"><a href="#tokens">5.1 Design tokens</a></li>
+      <li class="l2"><a href="#typo">5.2 字体 / 字阶</a></li>
+      <li class="l2"><a href="#space">5.3 间距 / 圆角</a></li>
+      <li class="l2"><a href="#icons">5.4 图标</a></li>
+      <li class="l2"><a href="#layout">5.5 三态布局</a></li>
+      <li class="l2"><a href="#primitives">5.6 Layout primitives</a></li>
+      <li class="l2"><a href="#storage">5.7 持久化</a></li>
+      <li class="l2"><a href="#state-elem">5.8 三态独有元素</a></li>
+      <li class="l2"><a href="#breakpoints">5.9 响应式</a></li>
+      <li class="l2"><a href="#impl">5.10 实施约束</a></li>
+      <li><a href="#sse">6 · SSE 事件目录</a></li>
+      <li class="l2"><a href="#sse-p1">6.1 Phase 1 最小集</a></li>
+      <li class="l2"><a href="#sse-p2">6.2 Phase 2 扩展</a></li>
+      <li class="l2"><a href="#sse-p3">6.3 Phase 3 扩展</a></li>
+      <li><a href="#schemas">7 · Zod / DB schema</a></li>
+      <li class="l2"><a href="#z-planner">7.1 Planner</a></li>
+      <li class="l2"><a href="#z-critic">7.2 Critic</a></li>
+      <li class="l2"><a href="#z-llmcalls">7.3 llm_calls 表</a></li>
+      <li class="l2"><a href="#z-eval">7.4 Eval dataset</a></li>
+      <li class="l2"><a href="#z-searcher">7.5 Searcher 输出</a></li>
+      <li class="l2"><a href="#z-judge">7.6 Judge 输出</a></li>
+      <li><a href="#cross-provider">8 · 跨 provider 测试协议</a></li>
+      <li><a href="#fact-check">9 · Fact-check 协议</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <h1>DeepResearch · TD</h1>
+    <div class="subtitle">技术设计文档 · 栈 / 纪律 / 命名 / 验收脚本 / 设计系统 / SSE / Schema / 跨 provider</div>
+
+    <section id="intro" class="anchor-target">
+      <h2>0 · 文档说明</h2>
+      <p>本文档是 <code>doc/PRD.html</code> 的技术配偶。PRD 回答「做什么 / 为什么 / 算不算完」，TD 回答「按什么栈 / 什么约定 / 什么 schema / 什么 token / 什么验收命令做」。</p>
+      <p>所有 phase 的 Requirements 在引用具体 schema / 设计 token / 验收命令时，都用 <span class="ref">[TD §X]</span> 指回本文档。本 TD 不重述产品意图——意图在 PRD。</p>
+      <blockquote class="danger"><strong>冲突时</strong>：若本 TD 与 <code>CLAUDE.md</code>、<code>doc/PROJECT.md</code> 发生不一致，以 <code>PROJECT.md</code> 为准。本 TD 是从那里派生的实施层。</blockquote>
+    </section>
+
+    <section id="stack" class="anchor-target">
+      <h2>1 · 锁定栈（不要建议替代方案）</h2>
+
+      <table>
+        <thead>
+          <tr><th>层</th><th>选型</th><th>不要</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Frontend</td><td>Next.js 14 App Router + TypeScript + Tailwind + shadcn/ui</td><td>MUI / antd / chakra / 其他 UI 库</td></tr>
+          <tr><td>Backend</td><td>Hono + Zod + Claude Agent SDK (<code>@anthropic-ai/claude-agent-sdk</code>) + Drizzle ORM + ioredis</td><td>Express / Fastify / NestJS / LangGraph.js</td></tr>
+          <tr><td>持久化</td><td>Postgres + pgvector、Redis</td><td>SQLite / MongoDB / 自实现向量</td></tr>
+          <tr><td>LLM access</td><td>统一走 <strong>LiteLLM Proxy</strong>（Docker 容器）</td><td>直连 model endpoint</td></tr>
+          <tr><td>主用 model</td><td>dev = DeepSeek V4，demo = Claude，fallback = Qwen / Doubao</td><td>把 demo 锁死 Claude</td></tr>
+          <tr><td>通信</td><td>HTTP + SSE 全链路</td><td>gRPC / WebSocket / 二进制协议</td></tr>
+          <tr><td>语言</td><td>单一 TypeScript（前后端共栈）</td><td>引入 Go / Python / Rust</td></tr>
+        </tbody>
+      </table>
+
+      <blockquote class="warn">这些选择服务于 <code>doc/PROJECT.md</code> 中明确的学习与求职叙事——重新争论是浪费用户的时间预算。</blockquote>
+
+      <h3>1.1 编排架构模式（lead-orchestrator）</h3>
+      <p>Claude Agent SDK 原生只支持 <strong>subagent 模式</strong>，本项目锁定这种模式：</p>
+      <table>
+        <thead>
+          <tr><th>能力</th><th>支持</th><th>实现</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>main agent spawn sub-agent</td><td><span class="pill ok">✓</span></td><td><code>query()</code> 的 <code>agents</code> 参数预注册角色（planner / searcher / synthesizer / critic），main agent 调用 <code>Agent</code> tool 即可触发</td></tr>
+          <tr><td>sub-agent 隔离 context</td><td><span class="pill ok">✓</span></td><td>每个 sub-agent 起一个 fresh conversation，看不到 parent 的对话历史</td></tr>
+          <tr><td>sub-agent 的 final message 回流 main agent</td><td><span class="pill ok">✓</span></td><td>只有 final message 进入 parent context（中间 tool_use / thinking 不外泄）</td></tr>
+          <tr><td>运行时动态决定 sub-agent 实例</td><td><span class="pill ok">✓</span></td><td>角色 schema 预注册 + factory function 动态拼 prompt（参 <a href="https://code.claude.com/docs/en/agent-sdk/subagents">官方 dynamic agent configuration</a> 范例）</td></tr>
+          <tr><td>sub-agent 之间互相通信</td><td><span class="pill warn">✗</span></td><td><strong>SDK 没有 sibling 通道</strong>。需要"协作"时由 main agent 把上一个 sub-agent 的 final message 拼到下一个 sub-agent 的 prompt 里</td></tr>
+          <tr><td>sub-agent 共享 mutable state</td><td><span class="pill warn">✗</span></td><td>不允许。所有跨 agent 状态由 main agent 持有（in-process 内存或 Redis），sub-agent 通过 prompt 注入读取</td></tr>
+          <tr><td>SendMessage / Agent Teams 直连</td><td><span class="pill warn">✗</span></td><td>那是 Claude Code CLI 实验性功能（<code>CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1</code>），<strong>不是 Agent SDK 程序化原语</strong>，本项目不使用</td></tr>
+        </tbody>
+      </table>
+
+      <blockquote class="warn"><strong>书写规约</strong>：任何 R 项 / PR 描述 / 面试自答中提到「agent 协作 / agent 通信」都默认指「经 main agent 中转的 mediated communication」。<strong>不要使用 "agent team" / "agents talk to each other" / "sibling handoff" 这类表述</strong>——它们会被读者误解为 SDK 不支持的范式。</blockquote>
+
+      <p>面试加分点：「考察过 sibling 通信范式（OpenAI Swarm handoff、AutoGen group chat），结论是 lead-orchestrator + shared blackboard 能覆盖 90% 场景，且可审计可重放——这是 LangGraph supervisor / OpenAI Swarm 实际生产部署的主流模式」。</p>
+    </section>
+
+    <section id="discipline" class="anchor-target">
+      <h2>2 · 跨 phase 工程纪律</h2>
+
+      <ul>
+        <li><strong>所有前端 HTTP / SSE 调用走 <code>frontend/src/lib/api.ts</code></strong>，组件内不直接 <code>fetch</code>。</li>
+        <li><strong>所有 API 用 Zod 强校验 input + output</strong>，schema 错误返回结构化错误（含 <code>suggested_action</code> 字段）。</li>
+        <li><strong>所有 sub-agent prompt 必须在 DeepSeek V4 上跑通</strong>（不只 Claude），不能假设 <code>thinking</code> blocks / computer use / structured output bias 等 Claude-only 特性。</li>
+        <li><strong>任何长流程必须可被前端取消</strong>（abort signal 一路传到 LLM 调用）。</li>
+        <li><strong>任何 LLM 调用必须经 LiteLLM Proxy</strong>。</li>
+      </ul>
+      <p>UI 层的「主题切换」/「成本显示」等 data-attribute 约定属于前端设计系统，详见 <span class="ref">[TD §5.7 持久化]</span>。</p>
+    </section>
+
+    <section id="naming" class="anchor-target">
+      <h2>3 · 命名约定</h2>
+
+      <table>
+        <thead>
+          <tr><th>对象</th><th>模板</th><th>示例</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>分支 / Worktree</td><td class="mono">phase-&lt;N&gt;-&lt;kebab-slug&gt;</td><td class="mono">phase-2-multi-agent-orchestration</td></tr>
+          <tr><td>Worktree 路径</td><td class="mono">.claude/worktrees/phase-&lt;N&gt;-&lt;slug&gt;/</td><td class="mono">.claude/worktrees/phase-3-engineering-soul/</td></tr>
+          <tr><td>Issue 文件</td><td class="mono">tmp/issues/phase-&lt;N&gt;-&lt;slug&gt;.md</td><td class="mono">tmp/issues/phase-1-pipeline-hello-world.md</td></tr>
+          <tr><td>Prompt 日志</td><td class="mono">tmp/prompts/phase-&lt;N&gt;-&lt;slug&gt;.md</td><td class="mono">tmp/prompts/phase-4-measurement-insights.md</td></tr>
+          <tr><td>验收脚本</td><td class="mono">scripts/verify-phase-&lt;N&gt;.sh</td><td class="mono">scripts/verify-phase-1.sh</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="verify" class="anchor-target">
+      <h2>4 · 验收脚本架构</h2>
+
+      <section id="verify-skeleton" class="anchor-target">
+        <h3>4.1 骨架与哲学</h3>
+        <p>每个 phase 完成的硬定义 = <code>bash scripts/verify-phase-&lt;N&gt;.sh</code> 退出 0。<strong>该脚本是当前 phase 的隐含最后一个交付物</strong>，由 agent 在 phase 内自行实现。脚本不通过等于 phase 没完成，无论 PR 看起来多漂亮。</p>
+
+        <h4>统一骨架</h4>
+        <pre><code>#!/usr/bin/env bash
+set -euo pipefail
+
+pass=0; fail=0
+step() {
+  local name="$1"; shift
+  printf "▶ %s ... " "$name"
+  if "$@" &gt;/tmp/verify.last 2&gt;&amp;1; then
+    echo "✓"; pass=$((pass+1))
+  else
+    echo "✗"; fail=$((fail+1))
+    echo "  --- output ---"; sed 's/^/  /' /tmp/verify.last
+  fi
+}
+
+# 每个 step 调用一项检查，命令 exit 0 视为通过
+# step "&lt;check name&gt;" &lt;command&gt; &lt;args...&gt;
+# step "&lt;check name&gt;" bash -c '&lt;inline check&gt;'
+
+echo "==========================================="
+echo "  Phase &lt;N&gt; · passed: $pass · failed: $fail"
+[[ $fail -eq 0 ]] || exit 1</code></pre>
+
+        <h4>哲学</h4>
+        <blockquote class="warn"><strong>机器化 ≠ 全部覆盖</strong>。脚本只负责能机器化的检查（HTTP 响应、文件存在、字段格式、单测、grep 模式）。无法机器化的（UI 直觉、insight 质量、视频清晰度、prompt 巧不巧）放进每个 phase 的「人工确认」清单——<strong>agent 不要自欺地代勾</strong>。</blockquote>
+        <blockquote class="danger"><strong>脚本失败时的标准动作</strong>：不要立刻 fix-and-rerun。先把失败的 step 名 + 输出贴到 PR description 顶部，分析根因，再决定是改代码还是改设计——<strong>盲修脚本到通过是反模式</strong>。</blockquote>
+      </section>
+
+      <section id="verify-p1" class="anchor-target">
+        <h3>4.2 Phase 1 step 转写</h3>
+        <p>对应 <span class="ref">[PRD §3.3]</span> 的机器化验收条目。</p>
+        <table>
+          <thead>
+            <tr><th>step name</th><th>验证命令 / 模式</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>infra-up</td><td class="mono">docker compose ps --format json | jq -r '.[].Service' | sort 含 litellm/postgres/redis；每行对应 service State == "running"</td></tr>
+            <tr><td>healthz</td><td class="mono">curl -fsS http://localhost:${BACKEND_PORT:-3001}/healthz → JSON 含 "ok":true</td></tr>
+            <tr><td>e2e-stream</td><td class="mono">curl -N --max-time 60 -X POST .../api/research -d '{"query":"What is DeepSeek V4?"}'；grep -c text ≥ 1；grep -c source ≥ 3；末尾 "type":"done"；无 "type":"error"</td></tr>
+            <tr><td>error-shape</td><td class="mono">空 query → "type":"error" + suggested_action 非空</td></tr>
+            <tr><td>no-direct-fetch</td><td class="mono">grep -rEn "[^a-zA-Z_]fetch\(" frontend/src/app frontend/src/components → 退出码 ≠ 0</td></tr>
+            <tr><td>litellm-routed</td><td class="mono">backend/logs/llm.log grep "litellm|LITELLM" 命中；grep "api.deepseek.com" 无匹配</td></tr>
+            <tr><td>prompt-log-exists</td><td class="mono">test -s tmp/prompts/phase-1-pipeline-hello-world.md</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="verify-p2" class="anchor-target">
+        <h3>4.3 Phase 2 step 转写</h3>
+        <p>对应 <span class="ref">[PRD §4.3]</span>。</p>
+        <table>
+          <thead>
+            <tr><th>step name</th><th>验证命令 / 模式</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>plan-decomposition</td><td class="mono">POST 复杂 query → SSE 恰好 1 个 plan_generated（sub_questions 长度 2-4）；subagent_started == subagent_done == sub_questions.length；恰好 1 个 final_answer 段；"type":"done" 结尾</td></tr>
+            <tr><td>citation-link</td><td class="mono">final answer 中 [N] 角标最大编号 ≤ 引用列表条目数（regex 抽 + 对比）</td></tr>
+            <tr><td>cross-provider-json</td><td class="mono">pnpm tsx scripts/test-planner-json.ts：5 query × 2 provider = 10 次，全部通过 planner Zod safeParse</td></tr>
+            <tr><td>retry-on-bad-json</td><td class="mono">pnpm tsx scripts/force-bad-json.ts：log 含 "retry" 关键字，最终 success: true</td></tr>
+            <tr><td>partial-failure</td><td class="mono">pnpm tsx scripts/mock-subagent-fail.ts：HTTP 200，SSE 仍有 final_answer，文本含 "未完成|missing|partial|无法获取"</td></tr>
+            <tr><td>prompt-log-exists</td><td class="mono">test -s tmp/prompts/phase-2-multi-agent-orchestration.md</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="verify-p3" class="anchor-target">
+        <h3>4.4 Phase 3 step 转写</h3>
+        <p>对应 <span class="ref">[PRD §5.3]</span>。</p>
+        <table>
+          <thead>
+            <tr><th>step name</th><th>验证命令 / 模式</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>critic-engaged</td><td class="mono">SSE "type":"critic_feedback" 数 ≥ 1；synthesizer 改稿信号事件 ≥ 1（事件名以 phase 内最终命名为准）</td></tr>
+            <tr><td>converge-cap</td><td class="mono">pnpm tsx scripts/force-low-confidence.ts：critic 迭代恰好 2 次后停止；日志含 "max iterations reached"</td></tr>
+            <tr><td>cost-row</td><td class="mono">psql 查 llm_calls WHERE research_id = (latest) → COUNT &gt; 0；同条件 input_tokens/output_tokens/cost_usd/model/latency_ms IS NULL → COUNT == 0</td></tr>
+            <tr><td>cost-sse</td><td class="mono">SSE "type":"cost_update" ≥ 1，最后一个 total_usd &gt; 0</td></tr>
+            <tr><td>dataset-shape</td><td class="mono">wc -l eval/dataset.jsonl == 15；jq -r '.category' | sort | uniq -c 含 5 comparison + 5 synthesis + 5 timely；jq -e 'select(must_cite_sources|length&lt;3 or must_cover_facts|length&lt;2)' 退出 ≠ 0</td></tr>
+            <tr><td>tests-green</td><td class="mono">cd backend &amp;&amp; pnpm test → exit 0；输出 grep "passed.*[5-9]|passed.*[1-9][0-9]" 命中</td></tr>
+            <tr><td>prompt-log-exists</td><td class="mono">test -s tmp/prompts/phase-3-engineering-soul.md</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="verify-p4" class="anchor-target">
+        <h3>4.5 Phase 4 step 转写</h3>
+        <p>对应 <span class="ref">[PRD §6.3]</span>。</p>
+        <table>
+          <thead>
+            <tr><th>step name</th><th>验证命令 / 模式</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>eval-runner</td><td class="mono">pnpm eval --config critic=on,provider=deepseek,cache=off --dataset eval/dataset.jsonl --out eval/results/_verify.jsonl → exit 0；wc -l == 15</td></tr>
+            <tr><td>results-complete</td><td class="mono">ls eval/results/*.jsonl | grep -v _verify | wc -l ≥ 6</td></tr>
+            <tr><td>judge-stable</td><td class="mono">pnpm judge 跑两次后 pnpm tsx scripts/diff-judge.ts：每维度 abs(diff) ≤ 1 在 15/15 query 上成立</td></tr>
+            <tr><td>readme-mermaid</td><td class="mono">grep -c '^```mermaid' README.md ≥ 1</td></tr>
+            <tr><td>readme-tables</td><td class="mono">README 首个 ## 之前含 ≥ 3 个 markdown 表格块（^\|.*\|.*\|$ 出现 ≥ 3 个独立块）</td></tr>
+            <tr><td>readme-insights</td><td class="mono">README 含 ## Insight 1 ~ ## Insight 5（或等价 numbered list），每段 ≥ 50 字符且含数字</td></tr>
+            <tr><td>readme-video</td><td class="mono">README 含 youtube/bilibili/loom 链接</td></tr>
+            <tr><td>cross-provider-check</td><td class="mono">pnpm tsx scripts/cross-provider-check.ts → 输出 eval/cross-provider-report.md；judge 分数差距 ≥ 2 分的 query 数 ≤ 1</td></tr>
+            <tr><td>prompt-log-exists</td><td class="mono">test -s tmp/prompts/phase-4-measurement-insights.md</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </section>
+
+    <hr>
+
+    <section id="design-system" class="anchor-target">
+      <h2>5 · 前端设计系统</h2>
+      <p>工作样稿在 <code>ui-design/</code>：<code>empty.html</code> / <code>index.html</code> / <code>completed.html</code>。任何前端 R 项必须以样稿为视觉标准，<strong>只允许微调，不允许重新设计</strong>。</p>
+
+      <section id="tokens" class="anchor-target">
+        <h3>5.1 Design tokens（CSS variables / Tailwind config）</h3>
+
+        <h4>Light 主题（默认）</h4>
+        <table>
+          <thead>
+            <tr><th>用途</th><th>变量</th><th>值</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>背景</td><td class="mono">--bg</td><td class="mono"><span class="swatch" style="background:#ffffff"></span>#ffffff</td></tr>
+            <tr><td>浮层背景</td><td class="mono">--bg-elevated</td><td class="mono"><span class="swatch" style="background:#f6f8fa"></span>#f6f8fa</td></tr>
+            <tr><td>hover 背景</td><td class="mono">--bg-hover</td><td class="mono"><span class="swatch" style="background:#eaeef2"></span>#eaeef2</td></tr>
+            <tr><td>边框</td><td class="mono">--border</td><td class="mono"><span class="swatch" style="background:#d0d7de"></span>#d0d7de</td></tr>
+            <tr><td>强边框</td><td class="mono">--border-strong</td><td class="mono"><span class="swatch" style="background:#afb8c1"></span>#afb8c1</td></tr>
+            <tr><td>文本主</td><td class="mono">--text-1</td><td class="mono"><span class="swatch" style="background:#1f2328"></span>#1f2328</td></tr>
+            <tr><td>文本辅</td><td class="mono">--text-2</td><td class="mono"><span class="swatch" style="background:#59636e"></span>#59636e</td></tr>
+            <tr><td>文本弱</td><td class="mono">--text-3</td><td class="mono"><span class="swatch" style="background:#818b98"></span>#818b98</td></tr>
+            <tr><td>accent</td><td class="mono">--accent</td><td class="mono"><span class="swatch" style="background:#0969da"></span>#0969da</td></tr>
+            <tr><td>accent 浅底</td><td class="mono">--accent-bg</td><td class="mono">rgba(9,105,218,0.10)</td></tr>
+            <tr><td>running（amber）</td><td class="mono">--running</td><td class="mono"><span class="swatch" style="background:#bf8700"></span>#bf8700</td></tr>
+            <tr><td>success（green）</td><td class="mono">--success</td><td class="mono"><span class="swatch" style="background:#1a7f37"></span>#1a7f37</td></tr>
+            <tr><td>critic（purple）</td><td class="mono">--critic</td><td class="mono"><span class="swatch" style="background:#8250df"></span>#8250df</td></tr>
+          </tbody>
+        </table>
+
+        <h4>Dark 主题</h4>
+        <p>参 <code>ui-design/index.html</code> 的 <code>:root[data-theme="dark"]</code>（GitHub Dark 调色：<code>#0d1117</code> / <code>#58a6ff</code> / <code>#c084fc</code>）。</p>
+      </section>
+
+      <section id="typo" class="anchor-target">
+        <h3>5.2 字体 / 字阶</h3>
+        <ul>
+          <li><strong>UI</strong>：Inter（fallback <code>-apple-system, BlinkMacSystemFont, sans-serif</code>）</li>
+          <li><strong>等宽</strong>：JetBrains Mono（fallback <code>SF Mono, Menlo, monospace</code>）。Status pill 数值、引用编号、时间戳、URL、cost 数字一律 mono</li>
+          <li><strong>字阶</strong>：11 / 12 / 13 / 14 / 15 / 16 / 18 / 20 / 22 / 28</li>
+          <li><strong>行高</strong>：UI 1.5；报告 body 1.75</li>
+        </ul>
+      </section>
+
+      <section id="space" class="anchor-target">
+        <h3>5.3 间距 / 圆角</h3>
+        <ul>
+          <li>间距 4px 基础单位：常用 6 / 8 / 10 / 12 / 14 / 16 / 18 / 20 / 24 / 28 / 32 / 36 / 48</li>
+          <li>圆角：button / pill 6-8；card 8-10；status pill 999（pill 形）</li>
+        </ul>
+      </section>
+
+      <section id="icons" class="anchor-target">
+        <h3>5.4 图标</h3>
+        <ul>
+          <li>库：<strong>Lucide</strong>（<code>lucide-react</code>，shadcn/ui 默认）。<strong>禁用 emoji 作 UI chrome</strong>——status pill / section title / button / cost toggle 必须 SVG</li>
+          <li>尺寸：sm 12 / default 14 / md 16 / lg 18 / xl 24（px）</li>
+          <li><code>stroke-width</code> 2，<code>stroke-linecap/linejoin</code> round</li>
+          <li>颜色用 <code>currentColor</code> 便于主题切换</li>
+        </ul>
+      </section>
+
+      <section id="layout" class="anchor-target">
+        <h3>5.5 三态布局规格</h3>
+        <table>
+          <thead>
+            <tr><th>状态</th><th>左栏</th><th>中栏</th><th>右栏</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>空</td><td>280px 固定（history + 收藏）</td><td>flex（hero 720px 居中）</td><td>—</td></tr>
+            <tr><td>研究中</td><td>380px <strong>可拖拽</strong></td><td>flex（报告 740px <code>center-wrap</code> 居中）</td><td>—</td></tr>
+            <tr><td>已完成</td><td>380px <strong>可拖拽</strong></td><td>flex（报告 740px 居中）</td><td>240px sticky（TOC + 数据）</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="primitives" class="anchor-target">
+        <h3>5.6 Layout primitives</h3>
+        <ul>
+          <li><strong>Splitter</strong>：6px 宽，<code>cursor: col-resize</code>，hover/active 时 accent 蓝色显形。最小左栏 280px，最大左栏 = container - 360px（研究中）/ - 600px（完成态，给 rail 留位）</li>
+          <li><strong>center-wrap</strong>：<code>max-width: 740px; margin: 0 auto;</code>，包裹中栏 header / body / sources</li>
+          <li><strong>右 rail（仅完成态）</strong>：240px 固定，sticky 内容（TOC + 关键数据卡片）。<code>@media (max-width: 1280px)</code> 隐藏</li>
+          <li><strong>TOC scroll-spy</strong>：监听中栏 scroll，动态切 <code>.toc-link.active</code>；点击平滑滚动到 <code>h3</code> anchor</li>
+        </ul>
+      </section>
+
+      <section id="storage" class="anchor-target">
+        <h3>5.7 持久化（localStorage）</h3>
+        <table>
+          <thead>
+            <tr><th>key</th><th>含义</th><th>默认</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="mono">dr-theme</td><td><code>light</code> / <code>dark</code></td><td><code>light</code></td></tr>
+            <tr><td class="mono">dr-show-cost</td><td><code>0</code> / <code>1</code></td><td><code>0</code>（折叠）</td></tr>
+            <tr><td class="mono">dr-variant</td><td><code>sections</code> / <code>timeline</code> / <code>graph</code>（仅研究中）</td><td><code>sections</code></td></tr>
+            <tr><td class="mono">dr-left-w</td><td>左栏 px 整数</td><td><code>380</code></td></tr>
+          </tbody>
+        </table>
+
+        <h4>实现要求</h4>
+        <ul>
+          <li>主题：<code>&lt;html data-theme=""&gt;</code> 属性 + CSS 变量。<strong>不要用 Tailwind <code>dark:</code> class</strong>（要兼容 data-theme 切换运行时）</li>
+          <li>成本：<code>&lt;body data-show-cost=""&gt;</code> 驱动。<code>.cost-detail</code> 默认 <code>display: none</code>，<code>body[data-show-cost="1"] .cost-detail { display: inline-flex; }</code></li>
+          <li>三态在 dev 期可保留样稿里的 <code>nav.state-nav</code>，<strong>生产构建移除</strong>（生产由 URL 区分）</li>
+        </ul>
+      </section>
+
+      <section id="state-elem" class="anchor-target">
+        <h3>5.8 三态独有元素</h3>
+        <table>
+          <thead>
+            <tr><th>元素</th><th>空</th><th>研究中</th><th>已完成</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Hero（logo + 标题 + form）</td><td>✓</td><td>×</td><td>×</td></tr>
+            <tr><td>历史列表 + 收藏</td><td>✓</td><td>×</td><td>×</td></tr>
+            <tr><td>示例 / how-it-works</td><td>✓</td><td>×</td><td>×</td></tr>
+            <tr><td>Query bar（状态 pill）</td><td>×</td><td>✓</td><td>✓</td></tr>
+            <tr><td>Process 三 variant 切换</td><td>×</td><td>✓</td><td>✓（仅三段式，无 tab）</td></tr>
+            <tr><td>Critic 卡片</td><td>×</td><td>✓（empty）</td><td>✓（filled，2 轮反馈）</td></tr>
+            <tr><td>流式光标 caret</td><td>×</td><td>✓</td><td>×</td></tr>
+            <tr><td>Streaming badge</td><td>×</td><td>✓</td><td>×</td></tr>
+            <tr><td>Action bar（复制 / 分享 / 收藏 / 重新研究）</td><td>×</td><td>×</td><td>✓</td></tr>
+            <tr><td>Summary card（结论蓝卡）</td><td>×</td><td>×</td><td>✓</td></tr>
+            <tr><td>Right rail（TOC + stats）</td><td>×</td><td>×</td><td>✓</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="breakpoints" class="anchor-target">
+        <h3>5.9 响应式断点</h3>
+        <table>
+          <thead>
+            <tr><th>断点</th><th>行为</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="mono">&lt; 900px</td><td>三栏 / 两栏 stack 成纵向；隐藏 splitter；左栏作为页面顶部</td></tr>
+            <tr><td class="mono">&lt; 1280px</td><td>完成态隐藏右 rail，中栏报告占满</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="impl" class="anchor-target">
+        <h3>5.10 实施约束</h3>
+        <p>每个 Phase 涉及前端 R 项时：</p>
+        <ul>
+          <li>R 描述显式引用 <code>ui-design/&lt;state&gt;.html</code> 作为视觉标准</li>
+          <li>必须用 Tailwind + shadcn/ui + lucide-react，<strong>禁用其他 UI 库</strong>（MUI / antd / chakra）</li>
+          <li>design tokens 在 <code>frontend/tailwind.config.ts</code> 用 CSS 变量定义（不要写死 hex）</li>
+          <li>三态切换在 Phase 4 之前可走 URL 参数（<code>/?state=empty|researching|completed</code>）做演示</li>
+        </ul>
+        <p>verify 脚本本节作为前端模块「人工确认」清单的参考依据。</p>
+      </section>
+    </section>
+
+    <hr>
+
+    <section id="sse" class="anchor-target">
+      <h2>6 · SSE 事件目录（按 phase 累积）</h2>
+
+      <section id="sse-p1" class="anchor-target">
+        <h3>6.1 Phase 1 最小集</h3>
+        <pre><code>{ type: 'text', delta: string }       // 流式文本
+{ type: 'source', url: string, title: string }  // 引用
+{ type: 'done' }                      // 结束
+{ type: 'error', message: string, suggested_action: string }</code></pre>
+      </section>
+
+      <section id="sse-p2" class="anchor-target">
+        <h3>6.2 Phase 2 扩展</h3>
+        <pre><code>| { type: 'plan_generated', sub_questions: Array&lt;{id, question, rationale}&gt; }
+| { type: 'subagent_started', sub_question_id: string }
+| { type: 'subagent_progress', sub_question_id: string, status: 'searching' | 'analyzing' }
+| { type: 'subagent_done', sub_question_id: string, summary: string, source_count: number }
+| { type: 'final_answer', delta: string }      // 综合阶段流式
+| { type: 'done' }
+| { type: 'error', message, suggested_action }</code></pre>
+        <blockquote class="warn"><strong>事件顺序约定</strong>：<code>plan_generated</code> 必须在第一个 <code>subagent_started</code> 之前；<code>final_answer</code> 段在所有 <code>subagent_done</code> 之后。Phase 3 单测覆盖此顺序。</blockquote>
+      </section>
+
+      <section id="sse-p3" class="anchor-target">
+        <h3>6.3 Phase 3 扩展</h3>
+        <pre><code>| { type: 'critic_feedback', weak_claims: Array&lt;{claim, why_weak}&gt;, confidence: number }
+| { type: 'synthesizer_revising', iteration: number }
+| { type: 'cost_update', total_usd: number, total_tokens: number, by_agent: Record&lt;string, {cost, tokens}&gt; }</code></pre>
+        <p><code>critic_feedback</code> / <code>synthesizer_revising</code> 的最终命名以 phase 内实现为准（前端事件类型化时统一）。</p>
+      </section>
+    </section>
+
+    <section id="schemas" class="anchor-target">
+      <h2>7 · Zod / DB Schema 蓝图</h2>
+
+      <section id="z-planner" class="anchor-target">
+        <h3>7.1 Planner Zod（Phase 2 R1）</h3>
+        <pre><code>{
+  sub_questions: Array&lt;{
+    id: string,          // 短 slug，e.g. "react-19-server-comp"
+    question: string,    // 完整子问题
+    rationale: string    // 为什么拆这条
+  }&gt;
+}</code></pre>
+        <ul>
+          <li>数组长度 2-4，校验失败触发 retry（详见 Phase 2 R6）</li>
+          <li>跨 provider 输出稳定性见 <span class="ref">[TD §8]</span></li>
+        </ul>
+      </section>
+
+      <section id="z-critic" class="anchor-target">
+        <h3>7.2 Critic Zod（Phase 3 R1）</h3>
+        <pre><code>{
+  weak_claims: Array&lt;{
+    claim: string,       // 被批的原文片段
+    why_weak: string     // 为什么薄弱（缺证据 / 推理跳跃 / 时效过期）
+  }&gt;,
+  confidence: number     // 0-1，main agent 用此判断是否再迭代
+}</code></pre>
+        <p><strong>收敛条件</strong>：<code>confidence ≥ 0.8</code> 或迭代次数 ≥ 2，任一满足即停。</p>
+      </section>
+
+      <section id="z-llmcalls" class="anchor-target">
+        <h3>7.3 llm_calls 表（Phase 3 R3，Drizzle）</h3>
+        <table>
+          <thead>
+            <tr><th>字段</th><th>类型</th><th>来源</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="mono">id</td><td>uuid pk</td><td>自生成</td></tr>
+            <tr><td class="mono">created_at</td><td>timestamptz</td><td>now()</td></tr>
+            <tr><td class="mono">research_id</td><td>uuid fk → research.id</td><td>当前研究上下文</td></tr>
+            <tr><td class="mono">agent_role</td><td>text</td><td><code>planner</code> / <code>searcher</code> / <code>synthesizer</code> / <code>critic</code></td></tr>
+            <tr><td class="mono">model</td><td>text</td><td>LiteLLM 响应 <code>model</code> 字段</td></tr>
+            <tr><td class="mono">input_tokens</td><td>integer</td><td>LiteLLM usage</td></tr>
+            <tr><td class="mono">output_tokens</td><td>integer</td><td>LiteLLM usage</td></tr>
+            <tr><td class="mono">cost_usd</td><td>numeric(10,6)</td><td>LiteLLM 返回的 cost（不要自算）</td></tr>
+            <tr><td class="mono">latency_ms</td><td>integer</td><td>request start → response end</td></tr>
+          </tbody>
+        </table>
+        <p>验收 <code>cost-row</code> 检查所有字段 <strong>NOT NULL</strong>（除 research_id 外，应都有值）。</p>
+      </section>
+
+      <section id="z-eval" class="anchor-target">
+        <h3>7.4 Eval dataset schema（Phase 3 R6）</h3>
+        <p>文件 <code>eval/dataset.jsonl</code>，每行：</p>
+        <pre><code>{
+  "id": "cmp-001",
+  "category": "comparison" | "synthesis" | "timely",
+  "query": "...",
+  "must_cite_sources": ["url1", "url2", "url3"],   // ≥ 3
+  "must_cover_facts": ["fact1", "fact2"]            // ≥ 2
+}</code></pre>
+        <p>15 条 = 5 comparison + 5 synthesis + 5 timely。<strong>标注字段由用户人工填</strong>，agent 不替写。</p>
+      </section>
+
+      <section id="z-searcher" class="anchor-target">
+        <h3>7.5 Searcher 输出（Phase 2 R2）</h3>
+        <pre><code>{
+  summary: string,          // 子问题的调研摘要
+  sources: Array&lt;{
+    url: string,
+    title: string,
+    snippet: string         // 关键引文片段，供 synthesizer 引用时定位
+  }&gt;
+}</code></pre>
+        <p>每个 searcher sub-agent 一份输出，main agent 收齐后交给 synthesizer。失败时降级流程见 <span class="ref">[PRD §4.2 R6]</span>。</p>
+      </section>
+
+      <section id="z-judge" class="anchor-target">
+        <h3>7.6 Judge 输出（Phase 4 R2）</h3>
+        <pre><code>{
+  completeness: number,        // 0-10，回答是否覆盖了必要 facts
+  citation_accuracy: number,   // 0-10，引用是否可追溯且支持论点
+  faithfulness: number,        // 0-10，是否未编造、未过度推断
+  comments: string             // 自由评语，记录扣分原因
+}</code></pre>
+        <ul>
+          <li>Judge 用 Claude（demo-grade model），不要用 DeepSeek 评 DeepSeek（self-bias）</li>
+          <li>稳定性硬指标：跨次运行同一回答评分波动 ≤ 1 分（见 <span class="ref">[TD §4.5 judge-stable]</span>）</li>
+          <li>跨 provider 差异判定：同一 query 在两个 provider 下分数差距 ≥ 2 分视为「差异 ≥ 20%」（见 <span class="ref">[PRD §6.2 R6]</span>）</li>
+        </ul>
+      </section>
+    </section>
+
+    <section id="cross-provider" class="anchor-target">
+      <h2>8 · 跨 provider 测试协议</h2>
+      <p>所有 sub-agent prompt 必须在 DeepSeek V4 与 Claude 上都稳定输出合规结构。</p>
+
+      <h4>Phase 2 R7（基础校验）</h4>
+      <ul>
+        <li>5 个固定 query × 2 provider = 10 次调用</li>
+        <li>全部输出能被 planner Zod schema <code>safeParse</code> success（<strong>10/10 通过</strong>）</li>
+        <li>脚本：<code>pnpm tsx scripts/test-planner-json.ts</code></li>
+      </ul>
+
+      <h4>Phase 4 R6（全量校验）</h4>
+      <ul>
+        <li>所有 sub-agent prompt（planner / searcher / synthesizer / critic）在 Claude 上重跑 5 个 query</li>
+        <li><strong>差异定义</strong>：同一 query 在两个 provider 下的 judge 分数差距 ≥ 2 分算「差异 ≥ 20%」</li>
+        <li>修复后重跑直到差距 &lt; 10%（差异 ≥ 2 分的 query 数 ≤ 1）</li>
+        <li>报告：<code>eval/cross-provider-report.md</code></li>
+      </ul>
+
+      <h4>常见 Claude-only 陷阱</h4>
+      <ul>
+        <li><code>thinking</code> blocks（Claude 特有，DeepSeek 不解析）</li>
+        <li>system role 行为差异（DeepSeek 对 system prompt 优先级处理不同）</li>
+        <li>JSON mode：DeepSeek 需显式 <code>response_format: { type: 'json_object' }</code>，prompt 里也要明示 fence</li>
+        <li>function calling 协议：Anthropic <code>tool_use</code> vs OpenAI 兼容 <code>tool_calls</code>（LiteLLM 统一为 OpenAI 协议）</li>
+        <li>structured output bias：Claude 倾向无 fence 输出，DeepSeek 倾向 <code>```json</code> fence——解析需 robust 到两者</li>
+      </ul>
+    </section>
+
+    <section id="fact-check" class="anchor-target">
+      <h2>9 · Provider Fact-check 协议</h2>
+      <blockquote class="danger">任何关于 provider 协议支持、特性、价格、rate limit 的论述，<strong>必须先 WebFetch 该 provider 的官方 doc 再发言</strong>。不要依赖训练数据——provider 生态月度变化，过期论据已经误导过本项目一次。</blockquote>
+      <p>触发 fact-check 的关键词（这些主题在论述前必须 WebFetch）：</p>
+      <ul>
+        <li>"DeepSeek V4 支持 X / 不支持 Y"</li>
+        <li>"Claude xxx 模型的价格 / context window / rate limit"</li>
+        <li>"LiteLLM 路由 X 时的行为"</li>
+        <li>"OpenAI / Anthropic / Qwen / Doubao 协议差异"</li>
+        <li>"某 model 是否支持 structured output / tool use / vision"</li>
+      </ul>
+    </section>
+
+    <hr>
+
+    <blockquote>
+      <strong>结束语</strong>：本 TD 是工程实施的合同。任何与 <code>doc/PROJECT.md</code> 冲突的解读，以 PROJECT.md 为准。任何与 <code>doc/PRD.html</code> 的产品意图冲突，先问用户而不是自作主张偏离。
+    </blockquote>
+  </main>
+</div>
+</body>
+</html>

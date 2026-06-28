@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DeepResearch · PRD（产品需求文档）</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-elevated: #f6f8fa;
+    --bg-hover: #eaeef2;
+    --border: #d0d7de;
+    --border-strong: #afb8c1;
+    --text-1: #1f2328;
+    --text-2: #59636e;
+    --text-3: #818b98;
+    --accent: #0969da;
+    --accent-bg: rgba(9,105,218,0.10);
+    --running: #bf8700;
+    --success: #1a7f37;
+    --critic: #8250df;
+    --danger: #cf222e;
+    --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: var(--font-ui);
+    color: var(--text-1);
+    background: var(--bg);
+    line-height: 1.65;
+    font-size: 15px;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 0;
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+  nav.toc {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 100vh;
+    overflow-y: auto;
+    padding: 28px 20px;
+    border-right: 1px solid var(--border);
+    background: var(--bg-elevated);
+    font-size: 13px;
+  }
+  nav.toc h2 {
+    font-size: 12px;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin: 0 0 12px;
+    font-weight: 600;
+  }
+  nav.toc ul { list-style: none; padding: 0; margin: 0 0 18px; }
+  nav.toc li { margin: 4px 0; }
+  nav.toc a {
+    color: var(--text-2);
+    text-decoration: none;
+    display: block;
+    padding: 4px 8px;
+    border-radius: 4px;
+  }
+  nav.toc a:hover { background: var(--bg-hover); color: var(--text-1); }
+  nav.toc .l2 { padding-left: 16px; font-size: 12.5px; }
+  main {
+    padding: 40px 56px 120px;
+    max-width: 880px;
+    line-height: 1.75;
+  }
+  h1 {
+    font-size: 28px;
+    margin: 0 0 6px;
+    line-height: 1.3;
+  }
+  .subtitle {
+    color: var(--text-2);
+    font-size: 14px;
+    margin-bottom: 32px;
+  }
+  h2 {
+    font-size: 22px;
+    margin: 56px 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    line-height: 1.3;
+  }
+  h3 {
+    font-size: 17px;
+    margin: 28px 0 10px;
+    color: var(--text-1);
+  }
+  h4 {
+    font-size: 14px;
+    margin: 18px 0 8px;
+    color: var(--text-2);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 600;
+  }
+  p, ul, ol { margin: 10px 0; }
+  ul, ol { padding-left: 24px; }
+  li { margin: 4px 0; }
+  code {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    background: var(--bg-elevated);
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    font-family: var(--font-mono);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  pre code { background: transparent; border: none; padding: 0; }
+  blockquote {
+    margin: 14px 0;
+    padding: 12px 16px;
+    border-left: 3px solid var(--accent);
+    background: var(--accent-bg);
+    color: var(--text-1);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote.warn {
+    border-left-color: var(--running);
+    background: rgba(191,135,0,0.08);
+  }
+  blockquote.danger {
+    border-left-color: var(--danger);
+    background: rgba(207,34,46,0.08);
+  }
+  table {
+    border-collapse: collapse;
+    margin: 14px 0;
+    font-size: 14px;
+    width: 100%;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: var(--bg-elevated); font-weight: 600; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    margin-right: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text-2);
+  }
+  .pill.tier1 { background: rgba(207,34,46,0.10); border-color: var(--danger); color: var(--danger); }
+  .pill.tier2 { background: rgba(191,135,0,0.10); border-color: var(--running); color: var(--running); }
+  .pill.tier3 { background: rgba(26,127,55,0.10); border-color: var(--success); color: var(--success); }
+  .pill.phase { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+  .ref {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--accent);
+    background: var(--accent-bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+    text-decoration: none;
+    border: 1px solid transparent;
+  }
+  .ref:hover { border-color: var(--accent); }
+  .meta-row {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+    padding: 10px 14px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  .meta-row strong { color: var(--text-2); margin-right: 4px; font-weight: 600; }
+  .req-list { padding-left: 0; list-style: none; }
+  .req-list li {
+    margin: 10px 0;
+    padding: 10px 14px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 6px 6px 0;
+  }
+  .req-list li code { background: var(--bg); }
+  .req-id {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--accent);
+    margin-right: 6px;
+    font-weight: 600;
+  }
+  .check-list { list-style: none; padding-left: 0; }
+  .check-list li { margin: 6px 0; padding-left: 24px; position: relative; }
+  .check-list li::before {
+    content: "☐";
+    position: absolute;
+    left: 0;
+    color: var(--text-3);
+    font-size: 16px;
+  }
+  .acc-list {
+    list-style: none;
+    padding: 0;
+    margin: 10px 0 0;
+    border-top: 1px dashed var(--border);
+    padding-top: 10px;
+  }
+  .acc-list li {
+    margin: 6px 0;
+    padding: 0;
+    background: transparent;
+    border: none;
+    display: grid;
+    grid-template-columns: 60px 170px 1fr;
+    gap: 10px;
+    align-items: start;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+  .acc-pill {
+    display: inline-block;
+    text-align: center;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    line-height: 1.6;
+    letter-spacing: 0.02em;
+  }
+  .acc-machine {
+    background: var(--accent-bg);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .acc-human {
+    background: rgba(191,135,0,0.10);
+    border-color: var(--running);
+    color: var(--running);
+  }
+  .acc-name {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--text-2);
+    word-break: break-all;
+  }
+  .acc-label {
+    font-size: 11px;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-top: 12px;
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+  .phase-acc {
+    margin: 18px 0;
+    padding: 12px 16px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .phase-acc h4 { margin-top: 0; }
+  @media (max-width: 720px) {
+    .acc-list li {
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 56px 0;
+  }
+  .anchor-target {
+    scroll-margin-top: 20px;
+  }
+  .phase-header {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .ascii {
+    font-family: var(--font-mono);
+    white-space: pre;
+    padding: 16px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.55;
+    overflow-x: auto;
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="toc">
+    <h2>PRD 目录</h2>
+    <ul>
+      <li><a href="#intro">0 · 文档说明</a></li>
+      <li><a href="#vision">1 · 项目愿景与读者</a></li>
+      <li><a href="#invariants">2 · 跨 phase 约束（产品层）</a></li>
+      <li><a href="#phase-1">3 · Phase 1 · 管道贯通</a></li>
+      <li class="l2"><a href="#p1-goal">3.1 目标 / 输入</a></li>
+      <li class="l2"><a href="#p1-req">3.2 R &amp; 验收</a></li>
+      <li class="l2"><a href="#p1-acc">3.3 Phase-level 验收</a></li>
+      <li class="l2"><a href="#p1-oos">3.4 Out of Scope</a></li>
+      <li class="l2"><a href="#p1-prompt">3.5 启动 Prompt</a></li>
+      <li><a href="#phase-2">4 · Phase 2 · 多 Agent 编排</a></li>
+      <li class="l2"><a href="#p2-goal">4.1 目标 / 输入</a></li>
+      <li class="l2"><a href="#p2-req">4.2 R &amp; 验收</a></li>
+      <li class="l2"><a href="#p2-acc">4.3 Phase-level 验收</a></li>
+      <li class="l2"><a href="#p2-oos">4.4 Out of Scope</a></li>
+      <li class="l2"><a href="#p2-prompt">4.5 启动 Prompt</a></li>
+      <li><a href="#phase-3">5 · Phase 3 · 工程灵魂</a></li>
+      <li class="l2"><a href="#p3-goal">5.1 目标 / 输入</a></li>
+      <li class="l2"><a href="#p3-req">5.2 R &amp; 验收</a></li>
+      <li class="l2"><a href="#p3-acc">5.3 Phase-level 验收</a></li>
+      <li class="l2"><a href="#p3-oos">5.4 Out of Scope</a></li>
+      <li class="l2"><a href="#p3-prompt">5.5 启动 Prompt</a></li>
+      <li><a href="#phase-4">6 · Phase 4 · 评估 + Insight</a></li>
+      <li class="l2"><a href="#p4-goal">6.1 目标 / 输入</a></li>
+      <li class="l2"><a href="#p4-req">6.2 R &amp; 验收</a></li>
+      <li class="l2"><a href="#p4-acc">6.3 Phase-level 验收</a></li>
+      <li class="l2"><a href="#p4-oos">6.4 Out of Scope</a></li>
+      <li class="l2"><a href="#p4-prompt">6.5 启动 Prompt</a></li>
+      <li><a href="#deps">附录 A · Phase 依赖图</a></li>
+      <li><a href="#fallback">附录 B · 失败回退</a></li>
+      <li><a href="#switch">附录 C · Phase 切换 checklist</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <h1>DeepResearch · PRD</h1>
+    <div class="subtitle">产品需求文档 · 4 个 phase 的目标 / Requirements / 验收 / Out of Scope</div>
+
+    <section id="intro" class="anchor-target">
+      <h2>0 · 文档说明</h2>
+      <p>本文档面向 <strong>Agent Team</strong> 或 <strong>单 Claude session</strong>，回答「这个 phase 要交付什么用户价值 / 怎么算完成 / 不做什么」。</p>
+      <p>纯技术决策（栈选型、命名约定、SSE 事件 schema、设计 tokens、验收脚本骨架、DB schema）已拆到 <code>doc/TD.html</code>，本 PRD 里需要时用 <span class="ref">[TD §X]</span> 引用。</p>
+      <p>阅读顺序：先 <code>CLAUDE.md</code> + <code>doc/PROJECT.md</code> → 本 PRD 对应 phase → <code>doc/TD.html</code> 对应小节。<strong>不要跳读、不要 skim。</strong></p>
+    </section>
+
+    <section id="vision" class="anchor-target">
+      <h2>1 · 项目愿景与读者</h2>
+      <p><strong>DeepResearch</strong> 是一个多 Agent 深度研究系统——用户提一个开放问题，系统拆解为子问题、main agent 编排 sub-agent 并行调研、由 critic agent 对抗性质疑、最终输出一份带引用的结构化报告，全程 SSE 实时推送。</p>
+      <p>它的定位是「可被任何 Agent 调用的研究能力」——Web UI 只是第一个消费者。</p>
+      <blockquote><strong>架构模式：lead-orchestrator</strong>。main agent 拆解 + 调度 + 综合，sub-agent（planner / searcher / synthesizer / critic）各自完成任务后将 final message 回流给 main agent，<strong>sub-agent 之间不直接通信</strong>。与 Claude Agent SDK 原生 subagent 能力对齐，类比 LangGraph supervisor / OpenAI Swarm 主流生产模式。所有"agent 协作"语义都解读为「经 main agent 中转」——任何 R 项不能暗示 sibling messaging / shared mutable state。</blockquote>
+      <p>读者：</p>
+      <ul>
+        <li><strong>Agent Team / 单 Claude session</strong>：按 phase 执行的合同方</li>
+        <li><strong>用户本人</strong>：合并 PR 前的 review 依据</li>
+        <li><strong>未来的面试官</strong>：通过 README / 视频间接读到 PRD 衍生的叙事</li>
+      </ul>
+    </section>
+
+    <section id="invariants" class="anchor-target">
+      <h2>2 · 跨 phase 约束（产品层）</h2>
+
+      <h3>2.1 Phase 完成定义</h3>
+      <p>每个 phase 完成 = ① 所有 R 项有对应实现 ② 验收 checklist 全部勾上 ③ 准备好 PR 但<strong>不要自动提交</strong> ④ 在 phase 末尾追加「踩坑清单」段落到 PR description ⑤ 把本次 prompt 日志保存。</p>
+      <p><strong>用户人工 review + 合并</strong>才算 phase 真正结束。</p>
+      <p>机器化的硬定义：<code>bash scripts/verify-phase-&lt;N&gt;.sh</code> 退出 0。脚本本身是该 phase 的隐含最后一个交付物，骨架与设计哲学见 <span class="ref">[TD §4 验收脚本架构]</span>。</p>
+
+      <h3>2.2 Agent Team 启用建议</h3>
+      <blockquote class="warn"><strong>语义澄清</strong>：本节「Agent Team」指 <strong>Claude Code 多 worktree 协作开发模式</strong>（多个 Claude session 并行写代码），不是产品架构层的 "agent team"。本项目产品架构是 lead-orchestrator + sub-agent（见 §1）。两套语义在不同层面：开发流程 vs 运行时编排。</blockquote>
+      <table>
+        <thead>
+          <tr><th>Phase</th><th>建议形式</th><th>原因</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Phase 1</td><td>单 Claude session（坚持 Agent Team 则用 2 个 teammate：backend + frontend）</td><td>交付物链式依赖（infra → backend → frontend），整体 8-10h</td></tr>
+          <tr><td>Phase 2</td><td>Agent Team</td><td>不同 sub-agent 角色 + 前端事件展示真正并行</td></tr>
+          <tr><td>Phase 3</td><td>Agent Team</td><td>critic / cost tracking / eval dataset 三件事独立</td></tr>
+          <tr><td>Phase 4</td><td>Agent Team 写脚本</td><td>insight 撰写 + 视频录制必须用户亲自做</td></tr>
+        </tbody>
+      </table>
+
+      <h3>2.3 用户拥有叙事写作</h3>
+      <p>Agent 不要替用户起草：技术博客、README marketing 文案、简历段落、面试自述、Phase 4 的 5 条 insight、视频解说稿。可以引导结构、提出反问、对草稿做反馈——文字必须由用户自己产出，作为内化证明。</p>
+
+      <h3>2.4 Tier 分级（决定协作节奏）</h3>
+      <p>具体 Tier 含义见 <code>CLAUDE.md §Per-module 协作模式</code>。本文档每个 R 项标注其 Tier：</p>
+      <ul>
+        <li><span class="pill tier1">Tier 1</span> 简历主推面，动手前先问「你要不要先自己想 10 分钟再让我写？」，单次 edit ≤ 200 行</li>
+        <li><span class="pill tier2">Tier 2</span> 写前 ~100 字解释「这个模块解决什么」</li>
+        <li><span class="pill tier3">Tier 3</span> 直接写，写完简短结构性小结</li>
+      </ul>
+    </section>
+
+    <hr>
+
+    <section id="phase-1" class="anchor-target">
+      <div class="phase-header">
+        <h2 style="border:none; margin-bottom:0">3 · Phase 1 · 管道贯通</h2>
+        <span class="pill phase">Pipeline Hello World</span>
+      </div>
+      <div class="meta-row">
+        <span><strong>时间预算</strong>8-10h</span>
+        <span><strong>分支</strong><code>phase-1-pipeline-hello-world</code></span>
+        <span><strong>形式</strong>单 Claude session</span>
+      </div>
+
+      <section id="p1-goal" class="anchor-target">
+        <h3>3.1 目标 / 输入</h3>
+        <p><strong>目标</strong>：用户在前端输入一句话，看到 SSE 流式吐字的回答，附 3-5 个引用。<strong>端到端贯通</strong>胜过任何单层的精致。</p>
+        <p><strong>输入状态</strong>：仓库仅有 <code>CLAUDE.md</code> / <code>doc/PROJECT.md</code> / <code>doc/PRD.html</code> / <code>doc/TD.html</code>，无 frontend / backend / docker-compose。</p>
+      </section>
+
+      <section id="p1-req" class="anchor-target">
+        <h3>3.2 Requirements &amp; 验收（一一对应）</h3>
+        <p>每条 R 下方挂自己的验收项。<span class="acc-pill acc-machine">机器</span> = <code>scripts/verify-phase-1.sh</code> 自动跑过；<span class="acc-pill acc-human">人工</span> = 用户在 PR description 勾选。具体命令见 <span class="ref">[TD §4.2]</span>。</p>
+        <ul class="req-list">
+          <li>
+            <span class="req-id">R1 · Infra</span><span class="pill tier3">Tier 3</span> 仓库根添加 <code>docker-compose.yml</code>，含 <code>postgres</code>（带 pgvector）/ <code>redis</code> / <code>litellm</code> 三个 service。<code>make up-infra</code> 一键启动。<code>.env.example</code> 列出所有必填 env（<code>DEEPSEEK_API_KEY</code> / <code>ANTHROPIC_API_KEY</code> / <code>TAVILY_API_KEY</code> 等）。
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">infra-up</span><span>docker compose 三个 service (litellm / postgres / redis) 都 <code>running</code></span></li>
+            </ul>
+          </li>
+          <li>
+            <span class="req-id">R2 · Backend 脚手架</span><span class="pill tier3">Tier 3</span> <code>backend/</code> 目录，Hono + Zod + tsx 热重载，暴露 <code>GET /healthz</code> 返回 <code>{ok:true}</code>。pnpm + Node 22。
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">healthz</span><span><code>/healthz</code> 返回 <code>{ok:true}</code></span></li>
+            </ul>
+          </li>
+          <li>
+            <span class="req-id">R3 · LiteLLM 路由</span><span class="pill tier1">Tier 1</span> LiteLLM 配置 DeepSeek V4 路由，backend 通过 LiteLLM base URL 调用，验证一次成功调用（不写死 model name 在 backend，用 env 控制）。<span class="ref">[TD §2 锁定栈]</span>
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">litellm-routed</span><span>backend 日志含 <code>litellm</code>，<strong>不</strong>含 <code>api.deepseek.com</code></span></li>
+              <li><span class="acc-pill acc-human">人工</span><span class="acc-name">prompt-quality-deepseek</span><span>sub-agent prompt 在 DeepSeek V4 上<strong>主观感受</strong>输出质量过得去（不只是结构合规）</span></li>
+            </ul>
+          </li>
+          <li>
+            <span class="req-id">R4 · Agent SDK 单 agent</span><span class="pill tier1">Tier 1</span> backend 集成 <code>@anthropic-ai/claude-agent-sdk</code>，main agent 配置 system prompt + 一个 <code>web_search</code> tool（用 Tavily API，免费档够 W1 用）。
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">e2e-stream</span><span>SSE 流含 ≥ 1 个 <code>text</code> + ≥ 3 个 <code>source</code> + 末尾 <code>done</code>（同时验证 R5 / R8）</span></li>
+            </ul>
+          </li>
+          <li>
+            <span class="req-id">R5 · 研究 endpoint</span><span class="pill tier2">Tier 2</span> <code>POST /api/research</code> body <code>{ query: string }</code>（Zod 校验），返回 SSE stream。最小事件集见 <span class="ref">[TD §6.1 SSE Phase 1]</span>。
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">e2e-stream</span><span>同 R4：SSE 流满足最小事件集 + 整段无 <code>error</code></span></li>
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">error-shape</span><span>空 query 触发 <code>error</code> 事件，<code>suggested_action</code> 非空</span></li>
+            </ul>
+          </li>
+          <li>
+            <span class="req-id">R6 · Frontend 脚手架</span><span class="pill tier3">Tier 3</span> <code>frontend/</code> 目录，Next.js 14 App Router + TS + Tailwind + shadcn/ui。配 path alias <code>@/*</code> → <code>src/*</code>。<code>src/lib/api.ts</code> 暴露 <code>apiFetch</code> + <code>apiStream</code>（SSE 消费者）。
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">no-direct-fetch</span><span><code>frontend/src/{app,components}</code> 内 grep 不到裸 <code>fetch(</code></span></li>
+            </ul>
+          </li>
+          <li>
+            <span class="req-id">R7 · Frontend 单页</span><span class="pill tier3">Tier 3</span> 路径 <code>/</code>，含输入框 + 提交按钮 + 流式文本区域 + 引用列表区域。<strong>组件内不直接 fetch</strong>，都走 <code>src/lib/api.ts</code>。视觉以 <code>ui-design/empty.html</code> 为标准，见 <span class="ref">[TD §5 前端设计系统]</span>。
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-human">人工</span><span class="acc-name">ui-4-block-layout</span><span>UI 4 块布局（输入 / 提交 / 流式区 / 引用列表）可用，不要求精美</span></li>
+              <li><span class="acc-pill acc-human">人工</span><span class="acc-name">citations-clickable</span><span>引用 URL 抽样 3 个能打开且不是 404</span></li>
+            </ul>
+          </li>
+          <li>
+            <span class="req-id">R8 · 联调跑通</span><span class="pill tier3">Tier 3</span> 启动三服务 + backend + frontend，浏览器输入「DeepSeek V4 是什么」，看到流式答案 + ≥ 3 个引用。
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">e2e-stream</span><span>同 R4 / R5（端到端贯通的机器化证据）</span></li>
+              <li><span class="acc-pill acc-human">人工</span><span class="acc-name">demo-screencast</span><span>30 秒 demo 录屏留档</span></li>
+            </ul>
+          </li>
+        </ul>
+      </section>
+
+      <section id="p1-acc" class="anchor-target">
+        <h3>3.3 Phase-level 通用验收</h3>
+        <p>下面是不归属任何单一 R 的 phase 级流程要求。</p>
+        <div class="phase-acc">
+          <ul class="acc-list">
+            <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">prompt-log-exists</span><span><code>tmp/prompts/phase-1-pipeline-hello-world.md</code> 非空</span></li>
+          </ul>
+        </div>
+        <p>验收脚本骨架与全部 step 命令明细见 <span class="ref">[TD §4.1 + §4.2]</span>。</p>
+      </section>
+
+      <section id="p1-oos" class="anchor-target">
+        <h3>3.4 Out of Scope</h3>
+        <ul>
+          <li>任何 sub-agent 拆解（Phase 2 才做）</li>
+          <li>持久化数据库表（Phase 3，本 phase Postgres 跑着但不用）</li>
+          <li>Redis 缓存 LLM 调用（Phase 3）</li>
+          <li>用户登录 / 多轮对话 / 会话历史</li>
+          <li>精美 UI / 移动端适配 / 暗色模式优化</li>
+          <li>完整错误恢复（基础 try/catch 即可，深度恢复 Phase 2 做）</li>
+          <li>单测（Phase 3 才做）</li>
+        </ul>
+      </section>
+
+      <section id="p1-prompt" class="anchor-target">
+        <h3>3.5 启动 Prompt</h3>
+        <pre><code>读 CLAUDE.md、doc/PROJECT.md、doc/PRD.html §3 + doc/TD.html 后开始执行。
+
+在分支 phase-1-pipeline-hello-world 上实现所有 R1..R8。
+完成验收所有勾选项。
+
+工程纪律：
+- R3/R4 是 Tier 1，写代码前先问我"要不要先自己想 10 分钟"，单次 edit ≤ 200 行
+- 每个 R 写完后做一次能跑通的最小验证（比如 R3 写完先 curl 验证 LiteLLM 通了再做 R4）
+- prompt 在 DeepSeek V4 上确认能跑，不要假设 Claude-only
+
+完成后：
+- 准备 PR 但不要提交
+- PR description 列 AI 工程踩坑（provider lock-in / Claude-only 假设 / sub-agent retry 缺失 / token cost 未追踪 / 调用无超时）
+- 把本次 prompt 日志写到 tmp/prompts/phase-1-pipeline-hello-world.md</code></pre>
+      </section>
+    </section>
+
+    <hr>
+
+    <section id="phase-2" class="anchor-target">
+      <div class="phase-header">
+        <h2 style="border:none; margin-bottom:0">4 · Phase 2 · 多 Agent 编排出现</h2>
+        <span class="pill phase">Multi-agent Orchestration</span>
+      </div>
+      <div class="meta-row">
+        <span><strong>时间预算</strong>12-14h</span>
+        <span><strong>分支</strong><code>phase-2-multi-agent-orchestration</code></span>
+        <span><strong>形式</strong>Agent Team 合适</span>
+      </div>
+
+      <section id="p2-goal" class="anchor-target">
+        <h3>4.1 目标 / 输入</h3>
+        <p><strong>目标</strong>：从「单 agent + 工具」升级为「拆解 → 多 sub-agent 调研 → 综合」。这是项目从「Perplexity Lite」蜕变为「Deep Research」的关键 phase。</p>
+        <p><strong>输入状态</strong>：Phase 1 已合并，可跑的单 agent + SSE pipe + 前端基础展示。</p>
+      </section>
+
+      <section id="p2-req" class="anchor-target">
+        <h3>4.2 Requirements &amp; 验收（一一对应）</h3>
+        <p>每条 R 下方挂自己的验收项。<span class="acc-pill acc-machine">机器</span> = <code>scripts/verify-phase-2.sh</code> 自动跑过；<span class="acc-pill acc-human">人工</span> = 用户在 PR description 勾选。具体命令见 <span class="ref">[TD §4.3]</span>。</p>
+        <ul class="req-list">
+          <li>
+            <span class="req-id">R1 · Planner agent</span><span class="pill tier1">Tier 1</span> Main agent 学会输出 <code>sub_questions</code>（2-4 个，含 <code>id / question / rationale</code>），Zod 严校验，校验失败触发 R6 重试。Schema 见 <span class="ref">[TD §7.1 Planner Zod]</span>。
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">plan-decomposition</span><span>SSE 流恰好 1 个 <code>plan_generated</code>，<code>sub_questions</code> 长度 2-4（同时验证 R4）</span></li>
+            </ul>
+          </li>
+          <li>
+            <span class="req-id">R2 · Searcher sub-agent</span><span class="pill tier1">Tier 1</span> spawn N 个 searcher sub-agent（每个 sub_question 一个），用 web_search tool 调研并产出 <code>{ summary: string, sources: Array&lt;{url, title, snippet}&gt; }</code>。<strong>先串行 dispatch</strong>（并行作为 stretch goal）。Schema 见 <span class="ref">[TD §7.5 Searcher 输出]</span>。
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">plan-decomposition</span><span><code>subagent_started</code> 与 <code>subagent_done</code> 数量 == <code>sub_questions.length</code></span></li>
+              <li><span class="acc-pill acc-human">人工</span><span class="acc-name">subquestion-no-overlap</span><span>拆解出的 sub_question 之间语义无重叠，符合直觉</span></li>
+            </ul>
+          </li>
+          <li>
+            <span class="req-id">R3 · Synthesizer</span><span class="pill tier2">Tier 2</span> 接收所有 sub-agent 输出，综合成最终带引用的 Markdown 答案，引用用 <code>[N]</code> 角标。
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">citation-link</span><span>最终答案 <code>[N]</code> 角标最大编号 ≤ 引用列表条目数</span></li>
+              <li><span class="acc-pill acc-human">人工</span><span class="acc-name">synthesis-coherent</span><span>综合答案逻辑通顺，不是简单拼接</span></li>
+            </ul>
+          </li>
+          <li>
+            <span class="req-id">R4 · SSE 事件扩展</span><span class="pill tier2">Tier 2</span> 新增 <code>plan_generated</code> / <code>subagent_started</code> / <code>subagent_progress</code> / <code>subagent_done</code> / <code>final_answer</code>。事件 schema 见 <span class="ref">[TD §6.2 SSE Phase 2]</span>。
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">plan-decomposition</span><span>事件序列：1 个 <code>final_answer</code> 段，以 <code>done</code> 结尾（同时验证 R1 / R2）</span></li>
+            </ul>
+          </li>
+          <li>
+            <span class="req-id">R5 · Frontend 事件分区展示</span><span class="pill tier3">Tier 3</span> 左侧：拆解树（plan_generated） + 各 sub_question 进度条；右侧：最终答案流式 + 引用列表。视觉以 <code>ui-design/index.html</code>（研究中态）为标准。
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-human">人工</span><span class="acc-name">frontend-tree-matches-sse</span><span>前端拆解树展示与 SSE 事件一致（视觉感受）</span></li>
+            </ul>
+          </li>
+          <li>
+            <span class="req-id">R6 · Sub-agent 错误恢复</span><span class="pill tier1">Tier 1</span> JSON 解析失败时给模型一次明确的 retry prompt（指出失败原因）；2 次仍失败标记 <code>failed</code>，main agent 收到 failed 决定 partial output 继续，不要整个挂掉。
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">retry-on-bad-json</span><span>mock 第一次非法 JSON 第二次合法，log 含 <code>retry</code> 关键字，最终成功</span></li>
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">partial-failure</span><span>强制 1 个 sub-agent 失败：HTTP 200，仍有 <code>final_answer</code>，文本含降级声明（<code>未完成|missing|partial|无法获取</code>）</span></li>
+            </ul>
+          </li>
+          <li>
+            <span class="req-id">R7 · 跨 provider 校验</span><span class="pill tier1">Tier 1</span> 所有新 sub-agent prompt 在 DeepSeek 和 Claude 都能稳定输出合规 JSON：每 provider 跑 5 个 query 通过 = 25/25。协议见 <span class="ref">[TD §8 跨 provider 测试]</span>。
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">cross-provider-json</span><span>5 query × 2 provider = 10 次调用，Zod safeParse 全部通过</span></li>
+            </ul>
+          </li>
+        </ul>
+      </section>
+
+      <section id="p2-acc" class="anchor-target">
+        <h3>4.3 Phase-level 通用验收</h3>
+        <div class="phase-acc">
+          <ul class="acc-list">
+            <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">prompt-log-exists</span><span><code>tmp/prompts/phase-2-multi-agent-orchestration.md</code> 非空</span></li>
+          </ul>
+        </div>
+        <p>验收脚本骨架与全部 step 命令明细见 <span class="ref">[TD §4.1 + §4.3]</span>。</p>
+      </section>
+
+      <section id="p2-oos" class="anchor-target">
+        <h3>4.4 Out of Scope</h3>
+        <ul>
+          <li>critic agent / 对抗性质疑（Phase 3）</li>
+          <li>token cost tracking（Phase 3）</li>
+          <li>并行 sub-agent dispatch（stretch goal，做不做不算缺陷）</li>
+          <li>评估 / A/B 对比（Phase 4）</li>
+        </ul>
+      </section>
+
+      <section id="p2-prompt" class="anchor-target">
+        <h3>4.5 启动 Prompt</h3>
+        <pre><code>读 CLAUDE.md、doc/PROJECT.md、doc/PRD.html §3 + §4 + doc/TD.html 后开始执行。
+
+Phase 1 已合并到 main，在分支 phase-2-multi-agent-orchestration 上做 Phase 2。
+
+R1 / R2 是 Tier 1：动手前先问"要不要先自己想 10 分钟"，单次 edit ≤ 200 行。
+完成后扮演高级 AI 应用工程师出 5 道面试题问代码：
+- 你的 sub-agent 拆解策略在「时效类问题」上会怎么失败？
+- DeepSeek 输出 JSON 的稳定性怎么测的？数据呢？
+- 你的 retry prompt 用了什么策略避免无限循环？
+- sub-agent partial failure 时前端怎么告诉用户「这部分缺失」？
+- 如果用户点取消，你的 abort 信号怎么传到当前正在 stream 的 sub-agent？
+
+完成后：
+- 准备 PR 不要提交
+- PR description 列 AI 工程踩坑
+- prompt 日志存 tmp/prompts/phase-2-multi-agent-orchestration.md</code></pre>
+      </section>
+    </section>
+
+    <hr>
+
+    <section id="phase-3" class="anchor-target">
+      <div class="phase-header">
+        <h2 style="border:none; margin-bottom:0">5 · Phase 3 · 工程灵魂</h2>
+        <span class="pill phase">critic + cost + eval data</span>
+      </div>
+      <div class="meta-row">
+        <span><strong>时间预算</strong>14-16h（最重）</span>
+        <span><strong>分支</strong><code>phase-3-engineering-soul</code></span>
+        <span><strong>形式</strong>Agent Team 最适合</span>
+      </div>
+
+      <section id="p3-goal" class="anchor-target">
+        <h3>5.1 目标 / 输入</h3>
+        <p><strong>目标</strong>：从「能跑」升级到「能讲」。引入 critic-actor 循环（DeepResearch 与 Perplexity 的核心差异）、token 成本可观测、为 Phase 4 评估准备数据集。</p>
+        <p><strong>输入状态</strong>：Phase 2 已合并，拆解 + 多 sub-agent + 综合 + SSE 事件类型化前端展示。</p>
+      </section>
+
+      <section id="p3-req" class="anchor-target">
+        <h3>5.2 Requirements &amp; 验收（一一对应）</h3>
+        <p>每条 R 下方挂自己的验收项。<span class="acc-pill acc-machine">机器</span> = <code>scripts/verify-phase-3.sh</code> 自动跑过；<span class="acc-pill acc-human">人工</span> = 用户在 PR description 勾选。具体命令见 <span class="ref">[TD §4.4]</span>。</p>
+        <ul class="req-list">
+          <li>
+            <span class="req-id">R1 · Critic sub-agent</span><span class="pill tier1">Tier 1</span> 接收 synthesizer 输出，找出 2-3 个最薄弱论点，输出 <code>{ weak_claims, confidence: 0-1 }</code>。Zod schema 见 <span class="ref">[TD §7.2 Critic Zod]</span>。
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">critic-engaged</span><span>SSE 流含 <code>critic_feedback</code> 事件 ≥ 1，synthesizer 改稿信号事件 ≥ 1</span></li>
+              <li><span class="acc-pill acc-human">人工</span><span class="acc-name">critic-meaningful</span><span>主观感受 critic 介入有意义（不是给已经够好的答案添乱）</span></li>
+            </ul>
+          </li>
+          <li>
+            <span class="req-id">R2 · Critic-actor 迭代</span><span class="pill tier1">Tier 1</span> main agent 接到 critic 反馈让 synthesizer 改稿。<strong>收敛条件</strong>：① <code>confidence ≥ 0.8</code> 或 ② 已迭代 2 次。<strong>任意条件满足就停</strong>，防止无限互怼。
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">converge-cap</span><span>mock critic 持续低 confidence，迭代<strong>恰好 2 次</strong>停止，日志含 <code>max iterations reached</code></span></li>
+            </ul>
+          </li>
+          <li>
+            <span class="req-id">R3 · Cost tracking</span><span class="pill tier1">Tier 1</span> Drizzle <code>llm_calls</code> 表；拦截每次 LLM 调用落库；用 LiteLLM 返回的 usage，不要自己维护定价。Schema 见 <span class="ref">[TD §7.3 llm_calls 表]</span>。
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">cost-row</span><span>研究完成后 <code>llm_calls</code> 表有行；无任何字段（input/output_tokens / cost_usd / model / latency_ms）为 NULL</span></li>
+            </ul>
+          </li>
+          <li>
+            <span class="req-id">R4 · SSE cost 事件</span><span class="pill tier2">Tier 2</span> 每次 LLM 调用结束发 <code>cost_update</code>，含 total_usd / total_tokens / by_agent 分组。事件 schema 见 <span class="ref">[TD §6.3 SSE Phase 3]</span>。
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">cost-sse</span><span>SSE 流 <code>cost_update</code> 事件 ≥ 1，最后一个 <code>total_usd &gt; 0</code></span></li>
+              <li><span class="acc-pill acc-human">人工</span><span class="acc-name">cost-precision</span><span>前端 cost 数字增长精确到小数点后 3 位</span></li>
+            </ul>
+          </li>
+          <li>
+            <span class="req-id">R5 · 前端右侧栏</span><span class="pill tier3">Tier 3</span> 实时显示：累计 cost（精确到 0.001 USD）、累计 tokens、各 agent 角色耗时分布（条形图，shadcn 自带或 recharts）。视觉以 <code>ui-design/completed.html</code> 为标准。
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-human">人工</span><span class="acc-name">cost-distribution-sane</span><span>cost 各 agent 角色分布与直觉一致（searcher 应占大头）</span></li>
+            </ul>
+          </li>
+          <li>
+            <span class="req-id">R6 · Eval 数据集准备</span><span class="pill tier2">Tier 2</span> 创建 <code>eval/dataset.jsonl</code>，15 条 query 覆盖：比较类（如「X vs Y 在 Z 方面」）、综述类（如「2026 年 X 领域的现状」）、时效类（如「上周 X 发生了什么」）各 5 条。每条 must_cite_sources ≥ 3、must_cover_facts ≥ 2。Schema 见 <span class="ref">[TD §7.4 Eval dataset]</span>。<strong>用户人工填写标注字段</strong>——agent 可帮忙挑 query 候选，但 must_cite_sources 和 must_cover_facts 绝不替用户编标注。
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">dataset-shape</span><span>行数 = 15，三类各 5 条，无 must_cite_sources &lt; 3 / must_cover_facts &lt; 2 的行</span></li>
+              <li><span class="acc-pill acc-human">人工</span><span class="acc-name">dataset-user-authored</span><span><code>must_cite_sources</code> / <code>must_cover_facts</code> 是用户人工填的（<code>git log --follow eval/dataset.jsonl</code> 的提交者是用户，不是 agent）</span></li>
+            </ul>
+          </li>
+          <li>
+            <span class="req-id">R7 · 关键路径单测</span><span class="pill tier2">Tier 2</span> 5 个：① main agent 编排 ② sub-agent retry ③ critic 收敛 ④ cost 落表 ⑤ SSE 事件顺序。
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">tests-green</span><span><code>pnpm test</code> 退出 0，≥ 5 个 case passed</span></li>
+            </ul>
+          </li>
+        </ul>
+      </section>
+
+      <section id="p3-acc" class="anchor-target">
+        <h3>5.3 Phase-level 通用验收</h3>
+        <div class="phase-acc">
+          <ul class="acc-list">
+            <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">prompt-log-exists</span><span><code>tmp/prompts/phase-3-engineering-soul.md</code> 非空</span></li>
+          </ul>
+        </div>
+        <p>验收脚本骨架与全部 step 命令明细见 <span class="ref">[TD §4.1 + §4.4]</span>。</p>
+      </section>
+
+      <section id="p3-oos" class="anchor-target">
+        <h3>5.4 Out of Scope</h3>
+        <ul>
+          <li>LLM-as-judge 评估脚本（Phase 4）</li>
+          <li>三组 A/B 对比跑 + 数据表 + insight（Phase 4）</li>
+          <li>README 重写（Phase 4）</li>
+          <li>录制视频（Phase 4）</li>
+          <li>测试覆盖率追求（5 个关键路径足够）</li>
+        </ul>
+      </section>
+
+      <section id="p3-prompt" class="anchor-target">
+        <h3>5.5 启动 Prompt</h3>
+        <pre><code>读 CLAUDE.md、doc/PROJECT.md（重点 §5.5）、doc/PRD.html §3-§5 + doc/TD.html 后开始执行。
+
+Phase 2 已合并，在分支 phase-3-engineering-soul 上做 Phase 3。
+这是项目最重的 phase，simply ship 不够，每一步都要 engineering-grade。
+
+R1 / R2 / R3 是 Tier 1：每个动手前问"要不要先自己想 10 分钟"，单次 edit ≤ 200 行。
+
+特别注意：
+- R2 收敛条件错了会无限互怼烧钱——务必单测覆盖
+- R3 不要自己算 cost，用 LiteLLM 返回的 usage（DeepSeek 夜间折扣等细节它处理）
+- R6 数据集的 must_cite_sources / must_cover_facts 字段留空，等用户人工填——agent 不要替用户编标注
+
+完成后扮演高级 AI 应用工程师出 5 道面试题问代码。
+
+PR 不提交。prompt 日志存 tmp/prompts/phase-3-engineering-soul.md。</code></pre>
+      </section>
+    </section>
+
+    <hr>
+
+    <section id="phase-4" class="anchor-target">
+      <div class="phase-header">
+        <h2 style="border:none; margin-bottom:0">6 · Phase 4 · 评估 + Insight + 打磨</h2>
+        <span class="pill phase">决定简历价值</span>
+      </div>
+      <div class="meta-row">
+        <span><strong>时间预算</strong>10-12h</span>
+        <span><strong>分支</strong><code>phase-4-measurement-insights</code></span>
+        <span><strong>形式</strong>Agent Team 写脚本 + 用户写 insight / 录视频</span>
+      </div>
+
+      <section id="p4-goal" class="anchor-target">
+        <h3>6.1 目标 / 输入</h3>
+        <p><strong>目标</strong>：跑评估、出数据、写 insight、录视频。<strong>这个 phase 完成与否决定整个项目能不能进面试</strong>（详见 PROJECT.md §5.5）。</p>
+        <p><strong>输入状态</strong>：Phase 3 已合并，critic-actor + cost tracking + <code>eval/dataset.jsonl</code>（用户已完成人工标注）。</p>
+      </section>
+
+      <section id="p4-req" class="anchor-target">
+        <h3>6.2 Requirements &amp; 验收（一一对应）</h3>
+        <p>每条 R 下方挂自己的验收项。<span class="acc-pill acc-machine">机器</span> = <code>scripts/verify-phase-4.sh</code> 自动跑过；<span class="acc-pill acc-human">人工</span> = 用户在 PR description 勾选。具体命令见 <span class="ref">[TD §4.5]</span>。</p>
+        <ul class="req-list">
+          <li>
+            <span class="req-id">R1 · 评估运行器</span><span class="pill tier2">Tier 2</span> <code>eval/run.ts</code>，CLI：<code>pnpm eval --config critic=on,provider=deepseek,cache=off --dataset eval/dataset.jsonl --out eval/results/&lt;timestamp&gt;.jsonl</code>。输出每个 query 的完整响应 + cost + latency。
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">eval-runner</span><span><code>pnpm eval ...</code> 退出 0，输出 15 条结果</span></li>
+            </ul>
+          </li>
+          <li>
+            <span class="req-id">R2 · LLM-as-judge</span><span class="pill tier1">Tier 1</span> <code>eval/judge.ts</code>，用 Claude 作 judge，对每个回答评 3 维 + comments：<code>{ completeness: 0-10, citation_accuracy: 0-10, faithfulness: 0-10, comments: string }</code>。judge prompt 要稳：跨次运行同一回答评分波动 ≤ 1 分。Schema 见 <span class="ref">[TD §7.6 Judge 输出]</span>。
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">judge-stable</span><span>同一输入跑两次 judge，每维度 abs(diff) ≤ 1 在 15/15 query 上成立</span></li>
+            </ul>
+          </li>
+          <li>
+            <span class="req-id">R3 · 三组对比跑</span><span class="pill tier1">Tier 1</span>
+            <ul>
+              <li><strong>A</strong>：critic on vs off × 15 query → 完整性 / cost / 耗时</li>
+              <li><strong>B</strong>：DeepSeek vs Claude × 15 query → citation accuracy / JSON 合规率 / cost</li>
+              <li><strong>C</strong>：Redis cache on vs off × 15 query → cost 节约 / latency</li>
+            </ul>
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">results-complete</span><span>三组 × 两个变量 = ≥ 6 份 jsonl 结果</span></li>
+              <li><span class="acc-pill acc-human">人工</span><span class="acc-name">data-traceable</span><span>数据表里的数字与 <code>eval/results/</code> 文件可端到端追溯（抽查 1 条）</span></li>
+            </ul>
+          </li>
+          <li>
+            <span class="req-id">R4 · 数据表生成</span><span class="pill tier2">Tier 2</span> <code>eval/summarize.ts</code> 把三组结果生成 markdown 表格（含均值 / 中位数 / 显著差异标注）。
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">readme-tables</span><span>README 顶部含 ≥ 3 个 markdown 表格</span></li>
+            </ul>
+          </li>
+          <li>
+            <span class="req-id">R5 · README 顶部三件套</span><span class="pill tier1">Tier 1</span>
+            <ul>
+              <li>架构图（mermaid，前后端 + LLM 调用流向）</li>
+              <li>3 张数据表</li>
+              <li><strong>5 条 insight</strong>——用户自己写。Agent 可基于数据列 10 个候选，<strong>最终 5 条必须用户人工挑 + 改写</strong></li>
+            </ul>
+            <blockquote class="warn">⚠️ agent 不要直接写 insight 进 README。叙事产出必须用户自写。详见 PROJECT.md §11.3 反模式 4。</blockquote>
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">readme-mermaid</span><span>README 含 ≥ 1 个 mermaid 块</span></li>
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">readme-insights</span><span>README 含 5 条 numbered insight，每条 ≥ 50 字符且含数字</span></li>
+              <li><span class="acc-pill acc-human">人工</span><span class="acc-name">insights-user-authored</span><span>5 条 insight 是用户人工写的（<code>git log --follow README.md | head</code> 检查最近改动者；agent 列的候选 ≠ 最终 README 文字）</span></li>
+              <li><span class="acc-pill acc-human">人工</span><span class="acc-name">insights-three-elements</span><span>每条 insight 满足：① 来自真实对比数据 ② 含 1 个意外发现 ③ 写明「如果重做会怎么改」</span></li>
+            </ul>
+          </li>
+          <li>
+            <span class="req-id">R6 · 跨 provider 全量检查</span><span class="pill tier2">Tier 2</span> 所有 sub-agent prompt（planner / searcher / synthesizer / critic）在 Claude 上重跑 5 个 query，记录任何与 DeepSeek 行为差异 ≥ 20% 的 prompt（差异定义：同一 query 在两个 provider 下的 judge 分数差距 ≥ 2 分），修复后重跑直到差距 &lt; 10%。
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">cross-provider-check</span><span>5 query × 2 provider，judge 分数差距 ≥ 2 分的 query 数 ≤ 1</span></li>
+            </ul>
+          </li>
+          <li>
+            <span class="req-id">R7 · 5 分钟视频</span><span class="pill tier3">Tier 3</span> 由用户录，agent <strong>只准备大纲</strong>。结构：30s demo / 1m 决策 / 3m insight / 30s v2。
+            <ul class="acc-list">
+              <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">readme-video</span><span>README 含 youtube/bilibili/loom 链接</span></li>
+              <li><span class="acc-pill acc-human">人工</span><span class="acc-name">video-self-recorded</span><span>视频是用户自己录的，链接可访问，时长 4-7 分钟</span></li>
+              <li><span class="acc-pill acc-human">人工</span><span class="acc-name">video-key-phrases</span><span>视频内容能听到 ≥ 3 次「意外发现……」或「如果重做……」</span></li>
+            </ul>
+          </li>
+        </ul>
+      </section>
+
+      <section id="p4-acc" class="anchor-target">
+        <h3>6.3 Phase-level 通用验收</h3>
+        <div class="phase-acc">
+          <ul class="acc-list">
+            <li><span class="acc-pill acc-machine">机器</span><span class="acc-name">prompt-log-exists</span><span><code>tmp/prompts/phase-4-measurement-insights.md</code> 非空</span></li>
+          </ul>
+        </div>
+        <p>验收脚本骨架与全部 step 命令明细见 <span class="ref">[TD §4.1 + §4.5]</span>。</p>
+      </section>
+
+      <section id="p4-oos" class="anchor-target">
+        <h3>6.4 Out of Scope</h3>
+        <ul>
+          <li>v2 功能（MCP server 包装、可配置 sub-agent 等）</li>
+          <li>上线部署 / CI/CD</li>
+          <li>自动化 eval（手动跑就行）</li>
+          <li>性能优化（除非 eval 中暴露明显问题）</li>
+        </ul>
+      </section>
+
+      <section id="p4-prompt" class="anchor-target">
+        <h3>6.5 启动 Prompt</h3>
+        <pre><code>读 CLAUDE.md、doc/PROJECT.md（必读 §5.5）、doc/PRD.html §3-§6 + doc/TD.html 后开始执行。
+
+Phase 3 已合并，在分支 phase-4-measurement-insights 上做 Phase 4。
+这个 phase 决定项目能不能进面试——见 PROJECT.md §5.5「为什么必须做」。
+
+R2 / R3 / R5 是 Tier 1：每个动手前问"要不要先自己想 10 分钟"。
+
+特别注意：
+- R5 的 5 条 insight 不要替用户写！候选可以列 10 个，最终选 + 改写必须用户做
+- R7 视频也不要替用户录，只提供大纲
+- R2 judge prompt 必须验证稳定性（跨次波动）
+- R6 跨 provider 差异定义：同一 query 在两个 provider 下的 judge 分数差距 ≥ 2 分算"差异 ≥ 20%"
+
+完成后：
+- 准备 PR 不要提交
+- PR description 列出本 phase 跑出来的全部对比数据（不是 insight，只是数字）
+- 提醒用户：写 insight + 录视频是用户的事，不是 agent 的
+
+prompt 日志存 tmp/prompts/phase-4-measurement-insights.md。</code></pre>
+      </section>
+    </section>
+
+    <hr>
+
+    <section id="deps" class="anchor-target">
+      <h2>附录 A · Phase 之间的依赖图</h2>
+      <div class="ascii">Phase 1 (pipe)
+   │
+   ▼
+Phase 2 (multi-agent)
+   │
+   ▼
+Phase 3 (critic + cost + eval data) ──┐
+                                       │
+                                       ▼
+                              Phase 4 (eval + insight + video)</div>
+      <p>线性依赖，<strong>不要跳级跑 phase</strong>（比如先做 critic 再补拆解会让 critic 没东西可批）。</p>
+    </section>
+
+    <section id="fallback" class="anchor-target">
+      <h2>附录 B · Phase 失败回退预案</h2>
+      <table>
+        <thead>
+          <tr><th>触发条件</th><th>回退动作</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Phase 1 超 14h 没跑通</td><td>检查是否在 Tavily / LiteLLM 配置陷入泥潭——这是 Tier 3 不该卡死，找一次帮助而不是死磕</td></tr>
+          <tr><td>Phase 2 跨 provider JSON 输出 &lt; 80% 通过</td><td>换 prompt 策略（few-shot 或 fence 格式），不要换 provider 让 demo 锁死 Claude</td></tr>
+          <tr><td>Phase 3 critic 出现无限互怼</td><td>立刻加迭代上限硬截断 + 报 bug，<strong>不能 ship 一个会烧钱的循环</strong></td></tr>
+          <tr><td>Phase 4 数据跑出来 insight 反直觉</td><td>那就是最值钱的 insight，<strong>不要隐藏，反而写进 README</strong></td></tr>
+          <tr><td>整体超 60h</td><td>砍 Phase 4 的 R3-C（cache 对比组），保 R3-A + R3-B + R5 + R7。<strong>不能砍 R5 / R7</strong>，那是项目灵魂</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="switch" class="anchor-target">
+      <h2>附录 C · Phase 切换 checklist</h2>
+      <p>每个 phase 完成后、进入下一个之前：</p>
+      <ul class="check-list">
+        <li>当前 phase 所有 R 项 commit 进分支</li>
+        <li>PR 准备好（不要提交）让用户人工 review</li>
+        <li>PR description 包含：① 实现 R 项清单 ② AI 工程踩坑列表 ③ 与原计划的偏差和原因</li>
+        <li><code>tmp/prompts/phase-&lt;N&gt;-*.md</code> 保存</li>
+        <li>用户合并 PR 后切回 main + pull</li>
+        <li>启动下一 phase 前重读本 PRD 对应章节 + <code>doc/TD.html</code> 对应小节</li>
+      </ul>
+    </section>
+
+    <hr>
+
+    <blockquote>
+      <strong>结束语</strong>：本 PRD 是 contract，不是 wish list。Agent Team / 单 Claude 收到任何与本文档冲突的指令，先问用户而不是自作主张偏离。技术决策冲突看 <code>doc/TD.html</code>。
+    </blockquote>
+  </main>
+</div>
+</body>
+</html>

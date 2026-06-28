@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeepResearch · 已完成</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root[data-theme="dark"] { --bg:#0d1117; --bg-elevated:#161b22; --bg-hover:#1c2128; --border:#30363d; --border-strong:#444c56; --text-1:#e6edf3; --text-2:#8b949e; --text-3:#6e7681; --accent:#58a6ff; --accent-bg:rgba(88,166,255,0.12); --running:#f59e0b; --running-bg:rgba(245,158,11,0.12); --success:#3fb950; --success-bg:rgba(63,185,80,0.14); --critic:#c084fc; --critic-bg:rgba(192,132,252,0.10); --pane-left-bg:#0a0d12; --pane-rail-bg:#0a0d12; --shadow:0 1px 0 rgba(0,0,0,0.2); }
+:root[data-theme="light"] { --bg:#ffffff; --bg-elevated:#f6f8fa; --bg-hover:#eaeef2; --border:#d0d7de; --border-strong:#afb8c1; --text-1:#1f2328; --text-2:#59636e; --text-3:#818b98; --accent:#0969da; --accent-bg:rgba(9,105,218,0.10); --running:#bf8700; --running-bg:rgba(191,135,0,0.10); --success:#1a7f37; --success-bg:rgba(26,127,55,0.10); --critic:#8250df; --critic-bg:rgba(130,80,223,0.08); --pane-left-bg:#f6f8fa; --pane-rail-bg:#fafbfc; --shadow:0 1px 0 rgba(31,35,40,0.04); }
+
+html, body { background: var(--bg); color: var(--text-1); font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; height: 100%; font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; transition: background 0.2s, color 0.2s; }
+.mono { font-family: 'JetBrains Mono', 'SF Mono', Menlo, monospace; }
+.app { display: flex; flex-direction: column; height: 100vh; }
+
+/* ===== ICONS (Lucide-style) ===== */
+.icon { width: 14px; height: 14px; flex-shrink: 0; vertical-align: -2px; }
+.icon-sm { width: 12px; height: 12px; }
+.icon-md { width: 16px; height: 16px; }
+.icon-lg { width: 18px; height: 18px; }
+
+/* ===== HEADER ===== */
+.header { display: flex; justify-content: space-between; align-items: center; padding: 12px 24px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.logo { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; }
+.logo-icon { width: 24px; height: 24px; background: linear-gradient(135deg, var(--accent), var(--critic)); border-radius: 6px; display: grid; place-items: center; color: var(--bg); font-weight: 700; font-size: 13px; }
+.logo-tag { color: var(--text-3); font-size: 12px; margin-left: 2px; font-weight: 400; }
+.header-actions { display: flex; gap: 4px; align-items: center; }
+.state-nav { display: inline-flex; gap: 2px; padding: 3px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 8px; margin-right: 8px; }
+.state-link { padding: 4px 12px; border-radius: 5px; color: var(--text-2); font-size: 12px; text-decoration: none; font-weight: 500; transition: all 0.15s; }
+.state-link:hover { color: var(--text-1); }
+.state-link[aria-current="page"] { background: var(--bg); color: var(--text-1); box-shadow: var(--shadow); }
+:root[data-theme="dark"] .state-link[aria-current="page"] { background: var(--bg-hover); }
+.icon-btn { padding: 6px 10px; border-radius: 6px; cursor: pointer; color: var(--text-2); font-size: 13px; background: none; border: none; font-family: inherit; display: inline-flex; align-items: center; gap: 6px; transition: background 0.15s, color 0.15s; }
+.icon-btn:hover { background: var(--bg-hover); color: var(--text-1); }
+
+/* ===== QUERY BAR ===== */
+.query-bar { padding: 18px 24px; border-bottom: 1px solid var(--border); background: var(--bg-elevated); flex-shrink: 0; }
+.query-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.query-label { color: var(--text-3); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; flex-shrink: 0; }
+.query-text { flex: 1; font-family: 'JetBrains Mono', monospace; color: var(--text-1); font-size: 14px; }
+.query-status { display: flex; gap: 18px; font-size: 12px; flex-wrap: wrap; align-items: center; }
+.status-pill { display: flex; align-items: center; gap: 6px; color: var(--text-2); }
+.status-pill.status-done { color: var(--success); font-weight: 500; }
+.status-check { width: 16px; height: 16px; border-radius: 50%; background: var(--success); color: white; display: grid; place-items: center; flex-shrink: 0; }
+.status-check .icon { width: 10px; height: 10px; stroke-width: 3; }
+.cost-value { color: var(--text-1); font-family: 'JetBrains Mono', monospace; }
+.cost-toggle { background: var(--accent-bg); border: 1px solid var(--accent); padding: 5px 14px 5px 12px; border-radius: 999px; cursor: pointer; color: var(--accent); font-size: 12px; font-weight: 500; font-family: inherit; display: inline-flex; align-items: center; gap: 7px; transition: all 0.15s; }
+.cost-toggle:hover { background: var(--accent); color: var(--bg); transform: translateY(-1px); box-shadow: 0 3px 10px var(--accent-bg); }
+.cost-toggle .chev { transition: transform 0.2s; }
+.cost-toggle .chev .icon { width: 11px; height: 11px; }
+.cost-toggle[aria-expanded="true"] { background: var(--accent); color: var(--bg); }
+.cost-toggle[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.cost-toggle-text-expanded { display: none; }
+.cost-toggle[aria-expanded="true"] .cost-toggle-text-folded { display: none; }
+.cost-toggle[aria-expanded="true"] .cost-toggle-text-expanded { display: inline; }
+.cost-detail { display: none; }
+body[data-show-cost="1"] .cost-detail { display: inline-flex; }
+
+/* ===== MAIN: 3-COLUMN LAYOUT ===== */
+.main { flex: 1; display: flex; min-height: 0; }
+.pane { padding: 20px 24px; overflow-y: auto; }
+.pane::-webkit-scrollbar { width: 8px; }
+.pane::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+.pane-left { width: 380px; background: var(--pane-left-bg); border-right: 1px solid var(--border); flex-shrink: 0; }
+.pane-center { background: var(--bg); flex: 1; min-width: 0; padding: 24px 32px; }
+.pane-right-rail { width: 240px; background: var(--pane-rail-bg); border-left: 1px solid var(--border); flex-shrink: 0; padding: 24px 20px; }
+.splitter { width: 6px; cursor: col-resize; background: transparent; flex-shrink: 0; position: relative; transition: background 0.15s; }
+.splitter::before { content: ''; position: absolute; top: 0; bottom: 0; left: 2px; width: 2px; background: var(--border); transition: background 0.15s; }
+.splitter:hover::before { background: var(--accent); }
+body.is-dragging { cursor: col-resize; user-select: none; }
+body.is-dragging * { cursor: col-resize !important; }
+.center-wrap { max-width: 740px; margin: 0 auto; }
+
+.section { margin-bottom: 28px; }
+.section-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-3); margin-bottom: 12px; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+.section-title .count { color: var(--text-2); font-weight: 400; letter-spacing: 0; text-transform: none; margin-left: auto; }
+.section-title .icon { color: var(--text-2); }
+
+/* ===== LEFT PANE: Plan, Agents, Critic ===== */
+.plan-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 8px; margin-bottom: 6px; background: var(--bg-elevated); border: 1px solid var(--border); }
+.plan-item.done { opacity: 0.85; }
+.plan-status { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; margin-top: 1px; }
+.plan-status.done { background: var(--success-bg); color: var(--success); }
+.plan-status .icon { width: 12px; height: 12px; stroke-width: 2.5; }
+.plan-content { flex: 1; min-width: 0; }
+.plan-question { font-size: 13px; color: var(--text-1); line-height: 1.5; }
+.plan-progress { font-size: 11px; color: var(--text-2); margin-top: 6px; font-family: 'JetBrains Mono', monospace; }
+
+.agent { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 6px; }
+.agent:hover { background: var(--bg-elevated); }
+.agent-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--success); }
+.agent-name { font-size: 13px; flex: 1; color: var(--text-1); }
+.agent-meta { font-size: 11px; color: var(--text-2); font-family: 'JetBrains Mono', monospace; }
+
+.critic-card { padding: 14px; border-radius: 10px; background: var(--critic-bg); border: 1px solid rgba(130,80,223,0.18); }
+:root[data-theme="dark"] .critic-card { border-color: rgba(192,132,252,0.18); }
+.critic-round { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px dashed rgba(130,80,223,0.18); }
+:root[data-theme="dark"] .critic-round { border-bottom-color: rgba(192,132,252,0.18); }
+.critic-round:last-of-type { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
+.critic-round-title { font-size: 11px; color: var(--critic); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+.critic-quote { font-size: 12px; color: var(--text-1); margin: 6px 0 2px; padding-left: 10px; border-left: 2px solid var(--critic); font-style: italic; }
+.critic-action { font-size: 11px; color: var(--text-2); padding-left: 10px; margin-bottom: 8px; font-family: 'JetBrains Mono', monospace; }
+.critic-converged { font-size: 12px; color: var(--success); font-weight: 500; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 6px; }
+.critic-converged .icon { color: var(--success); }
+
+/* ===== CENTER: Report ===== */
+.answer-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+.answer-title { font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+.answer-title .icon { color: var(--text-2); }
+.done-badge { background: var(--success-bg); color: var(--success); font-size: 11px; padding: 4px 10px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; font-weight: 500; }
+.done-badge .icon { width: 11px; height: 11px; stroke-width: 3; }
+
+.action-bar { display: flex; gap: 6px; }
+.action-btn { background: var(--bg); border: 1px solid var(--border); padding: 6px 12px; border-radius: 6px; cursor: pointer; color: var(--text-1); font-size: 12px; font-family: inherit; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s; }
+.action-btn:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+.action-btn.primary { background: var(--accent); color: white; border-color: var(--accent); }
+.action-btn.primary:hover { opacity: 0.9; }
+
+.answer-body { line-height: 1.75; font-size: 15px; }
+.answer-body h2 { font-size: 22px; font-weight: 700; margin-bottom: 16px; color: var(--text-1); letter-spacing: -0.01em; scroll-margin-top: 20px; }
+.answer-body h3 { font-size: 15px; font-weight: 600; margin: 26px 0 10px; color: var(--text-1); scroll-margin-top: 20px; }
+.answer-body p { color: var(--text-1); margin-bottom: 14px; }
+:root[data-theme="dark"] .answer-body p { color: #c9d1d9; }
+.answer-body ul { padding-left: 24px; margin-bottom: 14px; color: var(--text-1); }
+:root[data-theme="dark"] .answer-body ul { color: #c9d1d9; }
+.answer-body li { margin-bottom: 6px; }
+
+.summary-card { background: var(--accent-bg); border: 1px solid var(--accent); border-radius: 10px; padding: 14px 18px; margin-bottom: 24px; font-size: 14px; color: var(--text-1); scroll-margin-top: 20px; }
+.summary-card strong { color: var(--accent); }
+
+.citation { display: inline-flex; align-items: center; justify-content: center; min-width: 19px; height: 18px; padding: 0 5px; background: var(--accent-bg); color: var(--accent); border-radius: 4px; font-size: 11px; font-weight: 500; margin: 0 1px; cursor: pointer; vertical-align: 1px; font-family: 'JetBrains Mono', monospace; transition: background 0.15s; }
+.citation:hover { background: rgba(9,105,218,0.20); }
+
+.sources { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--border); scroll-margin-top: 20px; }
+.sources-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.source { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-elevated); transition: border-color 0.15s; }
+.source:hover { border-color: var(--accent); }
+.source-num { width: 22px; height: 22px; background: var(--accent-bg); color: var(--accent); border-radius: 4px; display: grid; place-items: center; font-size: 11px; font-weight: 600; flex-shrink: 0; font-family: 'JetBrains Mono', monospace; }
+.source-content { flex: 1; min-width: 0; }
+.source-title { font-size: 13px; color: var(--text-1); margin-bottom: 3px; line-height: 1.4; }
+.source-url { font-size: 11px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: 'JetBrains Mono', monospace; }
+.source-meta { font-size: 11px; color: var(--text-3); margin-top: 4px; }
+
+/* ===== RIGHT RAIL: TOC + Stats ===== */
+.rail-section { margin-bottom: 28px; position: sticky; }
+.rail-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-3); margin-bottom: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.rail-title .icon { color: var(--text-2); }
+
+.toc { display: flex; flex-direction: column; gap: 1px; border-left: 1px solid var(--border); padding-left: 0; }
+.toc-link { padding: 6px 12px; color: var(--text-2); font-size: 12px; text-decoration: none; line-height: 1.5; border-left: 2px solid transparent; margin-left: -1px; transition: all 0.15s; }
+.toc-link:hover { color: var(--text-1); background: var(--bg-hover); }
+.toc-link.active { color: var(--accent); border-left-color: var(--accent); font-weight: 500; }
+
+.rail-stats { display: grid; gap: 8px; }
+.rail-stat { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 12px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 6px; }
+.rail-stat-label { font-size: 11px; color: var(--text-2); }
+.rail-stat-value { font-size: 13px; color: var(--text-1); font-family: 'JetBrains Mono', monospace; font-weight: 500; }
+.rail-stat.highlight { background: var(--success-bg); border-color: var(--success); }
+.rail-stat.highlight .rail-stat-label { color: var(--success); font-weight: 500; }
+.rail-stat.highlight .rail-stat-value { color: var(--success); }
+
+/* ===== FOOTER ===== */
+.footnote { padding: 10px 24px; border-top: 1px solid var(--border); background: var(--bg-elevated); font-size: 11px; color: var(--text-3); display: flex; justify-content: space-between; flex-shrink: 0; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 1280px) {
+  .pane-right-rail { display: none; }
+}
+@media (max-width: 900px) {
+  .main { flex-direction: column; }
+  .pane-left { width: 100% !important; max-height: 40vh; border-right: none; border-bottom: 1px solid var(--border); }
+  .splitter { display: none; }
+  .pane-center { padding: 20px; }
+  .sources-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body data-show-cost="0">
+
+<!-- ===== ICON SPRITE (Lucide-style) ===== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+    <symbol id="i-dollar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></symbol>
+    <symbol id="i-chev-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon">D</div>
+      <span>DeepResearch</span>
+      <span class="logo-tag">· 设计稿 v1</span>
+    </div>
+    <div class="header-actions">
+      <nav class="state-nav" aria-label="状态切换">
+        <a href="empty.html" class="state-link">空状态</a>
+        <a href="index.html" class="state-link">研究中</a>
+        <a href="completed.html" class="state-link" aria-current="page">已完成</a>
+      </nav>
+      <button class="icon-btn" id="themeToggle" title="切换主题">主题</button>
+      <button class="icon-btn" title="设置"><svg class="icon"><use href="#i-settings"/></svg></button>
+    </div>
+  </header>
+
+  <div class="query-bar">
+    <div class="query-row">
+      <span class="query-label">Query</span>
+      <span class="query-text">DeepSeek V4 和 Claude Opus 4.7 在 agentic tool use 上的对比</span>
+    </div>
+    <div class="query-status">
+      <span class="status-pill status-done"><span class="status-check"><svg class="icon"><use href="#i-check"/></svg></span>已完成</span>
+      <span class="status-pill"><svg class="icon"><use href="#i-clock"/></svg>用时 <span class="cost-value">4:32</span></span>
+      <span class="status-pill"><svg class="icon"><use href="#i-book"/></svg><span class="cost-value">12</span> 引用</span>
+      <button class="cost-toggle" id="costExpand" aria-expanded="false">
+        <svg class="icon"><use href="#i-dollar"/></svg>
+        <span class="cost-toggle-text-folded">查看成本明细</span>
+        <span class="cost-toggle-text-expanded">隐藏成本明细</span>
+        <span class="chev"><svg class="icon"><use href="#i-chev-down"/></svg></span>
+      </button>
+      <span class="status-pill cost-detail"><svg class="icon"><use href="#i-dollar"/></svg><span class="cost-value">$0.218</span></span>
+      <span class="status-pill cost-detail"><svg class="icon"><use href="#i-zap"/></svg><span class="cost-value">28,914</span> tokens</span>
+      <span class="status-pill cost-detail"><svg class="icon"><use href="#i-database"/></svg>cache 5 hits · 省 <span class="cost-value">$0.12</span></span>
+    </div>
+  </div>
+
+  <div class="main" id="main">
+
+    <!-- LEFT: Process -->
+    <aside class="pane pane-left" id="leftPane">
+
+      <div class="section">
+        <div class="section-title"><svg class="icon"><use href="#i-compass"/></svg>任务拆解 <span class="count">3 / 3</span></div>
+        <div class="plan-item done">
+          <div class="plan-status done"><svg class="icon"><use href="#i-check"/></svg></div>
+          <div class="plan-content">
+            <div class="plan-question">两个模型的架构与训练规模对比</div>
+            <div class="plan-progress">3 引用 · 38s<span class="cost-detail"> · $0.024</span></div>
+          </div>
+        </div>
+        <div class="plan-item done">
+          <div class="plan-status done"><svg class="icon"><use href="#i-check"/></svg></div>
+          <div class="plan-content">
+            <div class="plan-question">Agentic tool use 能力对比（BFCL / τ-bench 等基准）</div>
+            <div class="plan-progress">5 引用 · 1:24<span class="cost-detail"> · $0.061</span></div>
+          </div>
+        </div>
+        <div class="plan-item done">
+          <div class="plan-status done"><svg class="icon"><use href="#i-check"/></svg></div>
+          <div class="plan-content">
+            <div class="plan-question">长程任务下的成本、延迟与可靠性</div>
+            <div class="plan-progress">4 引用 · 56s<span class="cost-detail"> · $0.041</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title"><svg class="icon"><use href="#i-bot"/></svg>Sub-Agents <span class="count">6 / 6</span></div>
+        <div class="agent"><div class="agent-dot"></div><div class="agent-name">Planner</div><div class="agent-meta cost-detail">$0.003 · 0.4s</div></div>
+        <div class="agent"><div class="agent-dot"></div><div class="agent-name">Searcher #1</div><div class="agent-meta cost-detail">$0.024 · 38s</div></div>
+        <div class="agent"><div class="agent-dot"></div><div class="agent-name">Searcher #2</div><div class="agent-meta cost-detail">$0.061 · 1:24</div></div>
+        <div class="agent"><div class="agent-dot"></div><div class="agent-name">Searcher #3</div><div class="agent-meta cost-detail">$0.041 · 56s</div></div>
+        <div class="agent"><div class="agent-dot"></div><div class="agent-name">Synthesizer</div><div class="agent-meta cost-detail">$0.062 · ×3 改稿</div></div>
+        <div class="agent"><div class="agent-dot"></div><div class="agent-name">Critic</div><div class="agent-meta cost-detail">$0.027 · ×2 轮</div></div>
+      </div>
+
+      <div class="section">
+        <div class="section-title"><svg class="icon"><use href="#i-search"/></svg>Critic 反馈 <span class="count">2 轮</span></div>
+        <div class="critic-card">
+          <div class="critic-round">
+            <div class="critic-round-title">轮 1 · 3 条质疑</div>
+            <div class="critic-quote">"DeepSeek V4 总参数 685B" 缺少官方 source</div>
+            <div class="critic-action">→ Searcher #1 补检索, 新增 [3]</div>
+            <div class="critic-quote">"BFCL 差距 11.4 分" 未指明子集</div>
+            <div class="critic-action">→ 改为 "BFCL-v3 multi-turn 子集"</div>
+            <div class="critic-quote">中文场景结论仅 1 篇引用</div>
+            <div class="critic-action">→ 新增 [11] 旁证</div>
+          </div>
+          <div class="critic-round">
+            <div class="critic-round-title">轮 2 · 1 条质疑</div>
+            <div class="critic-quote">长程任务对比缺数据</div>
+            <div class="critic-action">→ Searcher #3 补检索, 新增 §3</div>
+          </div>
+          <div class="critic-converged">
+            <svg class="icon"><use href="#i-check"/></svg>confidence 0.86 ≥ 0.80, 收敛
+          </div>
+        </div>
+      </div>
+
+    </aside>
+
+    <div class="splitter" id="splitter" role="separator"></div>
+
+    <!-- CENTER: Report -->
+    <main class="pane pane-center">
+      <div class="center-wrap">
+
+        <div class="answer-header">
+          <div class="answer-title">
+            <svg class="icon icon-lg"><use href="#i-file"/></svg>
+            研究报告
+            <span class="done-badge"><svg class="icon"><use href="#i-check"/></svg>已完成</span>
+          </div>
+          <div class="action-bar">
+            <button class="action-btn"><svg class="icon"><use href="#i-copy"/></svg>复制</button>
+            <button class="action-btn"><svg class="icon"><use href="#i-share"/></svg>分享</button>
+            <button class="action-btn"><svg class="icon"><use href="#i-star"/></svg>收藏</button>
+            <button class="action-btn primary"><svg class="icon"><use href="#i-refresh"/></svg>重新研究</button>
+          </div>
+        </div>
+
+        <article class="answer-body">
+          <div class="summary-card" id="summary">
+            <strong>核心结论：</strong> Claude Opus 4.7 在英文 BFCL-v3 multi-turn 上领先 11.4 分，DeepSeek V4 在中文 tool use 场景反超 6.2 分；长程任务下两者表现接近，但 DeepSeek 单 token 成本是 Claude 的 1/20。<strong>取舍：</strong>demo 用 Claude 保质量，开发期用 DeepSeek 省成本。
+          </div>
+
+          <h2>DeepSeek V4 vs Claude Opus 4.7 · Agentic Tool Use 对比</h2>
+
+          <h3 id="sec-1">1. 架构与基线能力</h3>
+          <p>DeepSeek V4 采用 685B 参数的 MoE 架构<span class="citation">3</span>，激活参数 37B；Claude Opus 4.7 未公开架构细节，但官方 BFCL-v3 multi-turn 子集成绩高出 DeepSeek V4 约 11.4 分<span class="citation">4</span>。在多工具串联调用的 token efficiency 上，Claude 在前 5 步表现领先<span class="citation">5</span>，但 DeepSeek 在第 10 步之后差距收窄到 3 分以内。</p>
+
+          <h3 id="sec-2">2. Tool Use 基准对比</h3>
+          <p>BFCL-v3 multi-turn 子集<span class="citation">4</span>：Claude Opus 4.7 得分 82.3，DeepSeek V4 得分 70.9。τ-bench airline 任务<span class="citation">5</span>：Claude 通过率 64%，DeepSeek 53%。但在中文 tool use 场景（调用国内 API、解析中文 schema）<span class="citation">6</span><span class="citation">11</span>，DeepSeek 反超 Claude 6.2 分——尤其在涉及中文 enum 字段的 schema 上 Claude 经常 hallucinate 出英文翻译。</p>
+
+          <h3 id="sec-3">3. 长程任务下的成本与可靠性</h3>
+          <p>在 100 step 以上的连续 tool use 任务上<span class="citation">8</span><span class="citation">9</span>，两者通过率差距收窄到 4% 以内，但 Claude 平均花费是 DeepSeek 的 21 倍（$1.47 vs $0.07 per task）<span class="citation">10</span>。长程一致性方面，Claude 上下文衰减更慢（10 步后准确率保持率 91% vs DeepSeek 84%）<span class="citation">9</span>。</p>
+
+          <h3 id="conclusion">结论与适用建议</h3>
+          <ul>
+            <li><strong>英文短链路任务</strong>：Claude 是首选，差距明显</li>
+            <li><strong>中文 tool use 场景</strong>：优先 DeepSeek</li>
+            <li><strong>开发期 / 大批量评估</strong>：DeepSeek（成本是关键决策因素）</li>
+            <li><strong>关键 demo / 生产关键路径</strong>：Claude（可靠性溢价值得）</li>
+            <li><strong>跨 provider 部署</strong>：用 LiteLLM 一层抽象，按场景动态路由</li>
+          </ul>
+        </article>
+
+        <div class="sources" id="sources">
+          <div class="section-title"><svg class="icon"><use href="#i-book"/></svg>全部引用 <span class="count">12 个</span></div>
+          <div class="sources-grid">
+            <div class="source"><div class="source-num">1</div><div class="source-content"><div class="source-title">Comparing frontier models in agentic settings</div><div class="source-url">anthropic.com/research/agentic-evals-2026</div><div class="source-meta">Anthropic Blog · 2026-06-08</div></div></div>
+            <div class="source"><div class="source-num">2</div><div class="source-content"><div class="source-title">DeepSeek V4: Anthropic-compatible endpoint released</div><div class="source-url">api-docs.deepseek.com/anthropic-compat</div><div class="source-meta">DeepSeek Docs · 2026-05-22</div></div></div>
+            <div class="source"><div class="source-num">3</div><div class="source-content"><div class="source-title">DeepSeek V4 technical report</div><div class="source-url">arxiv.org/abs/2606.01234</div><div class="source-meta">arXiv · 2026-06-01</div></div></div>
+            <div class="source"><div class="source-num">4</div><div class="source-content"><div class="source-title">BFCL v3 leaderboard (multi-turn)</div><div class="source-url">gorilla.cs.berkeley.edu/leaderboard.html</div><div class="source-meta">UC Berkeley · 2026-06-14</div></div></div>
+            <div class="source"><div class="source-num">5</div><div class="source-content"><div class="source-title">τ-bench: Tool-calling agent benchmark</div><div class="source-url">github.com/sierra-research/tau-bench</div><div class="source-meta">Sierra · 2026-04-19</div></div></div>
+            <div class="source"><div class="source-num">6</div><div class="source-content"><div class="source-title">中文 tool use 评测：Qwen vs DeepSeek vs Claude</div><div class="source-url">zhipu.ai/blog/cn-tool-use-eval-2026</div><div class="source-meta">智谱 AI · 2026-06-10</div></div></div>
+            <div class="source"><div class="source-num">7</div><div class="source-content"><div class="source-title">Claude Opus 4.7 release notes</div><div class="source-url">anthropic.com/news/claude-opus-4-7</div><div class="source-meta">Anthropic · 2026-05-30</div></div></div>
+            <div class="source"><div class="source-num">8</div><div class="source-content"><div class="source-title">Long-horizon tool use: 100-step benchmark</div><div class="source-url">arxiv.org/abs/2604.08812</div><div class="source-meta">arXiv · 2026-04-12</div></div></div>
+            <div class="source"><div class="source-num">9</div><div class="source-content"><div class="source-title">Context decay in extended agent runs</div><div class="source-url">arxiv.org/abs/2605.11234</div><div class="source-meta">arXiv · 2026-05-09</div></div></div>
+            <div class="source"><div class="source-num">10</div><div class="source-content"><div class="source-title">LLM pricing tracker (June 2026)</div><div class="source-url">artificialanalysis.ai/pricing</div><div class="source-meta">Artificial Analysis · 2026-06-13</div></div></div>
+            <div class="source"><div class="source-num">11</div><div class="source-content"><div class="source-title">中文 tool schema 评测补充实验</div><div class="source-url">github.com/cn-llm-eval/tool-schema-cn</div><div class="source-meta">CN LLM Eval · 2026-06-12</div></div></div>
+            <div class="source"><div class="source-num">12</div><div class="source-content"><div class="source-title">DeepSeek V4 cost analysis on real workloads</div><div class="source-url">helicone.ai/blog/deepseek-v4-real-cost</div><div class="source-meta">Helicone · 2026-06-11</div></div></div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- RIGHT RAIL: TOC + Stats -->
+    <aside class="pane-right-rail">
+      <div class="rail-section">
+        <div class="rail-title"><svg class="icon"><use href="#i-list"/></svg>目录</div>
+        <nav class="toc">
+          <a href="#summary" class="toc-link active">核心结论</a>
+          <a href="#sec-1" class="toc-link">1. 架构与基线能力</a>
+          <a href="#sec-2" class="toc-link">2. Tool Use 基准对比</a>
+          <a href="#sec-3" class="toc-link">3. 长程任务与成本</a>
+          <a href="#conclusion" class="toc-link">结论与适用建议</a>
+          <a href="#sources" class="toc-link">引用 (12)</a>
+        </nav>
+      </div>
+
+      <div class="rail-section">
+        <div class="rail-title"><svg class="icon"><use href="#i-chart"/></svg>本次研究</div>
+        <div class="rail-stats">
+          <div class="rail-stat"><span class="rail-stat-label">总耗时</span><span class="rail-stat-value">4:32</span></div>
+          <div class="rail-stat"><span class="rail-stat-label">引用数</span><span class="rail-stat-value">12</span></div>
+          <div class="rail-stat"><span class="rail-stat-label">Critic 迭代</span><span class="rail-stat-value">2 轮</span></div>
+          <div class="rail-stat"><span class="rail-stat-label">总 tokens</span><span class="rail-stat-value">28,914</span></div>
+          <div class="rail-stat"><span class="rail-stat-label">总成本</span><span class="rail-stat-value">$0.218</span></div>
+          <div class="rail-stat highlight"><span class="rail-stat-label">Cache 节省</span><span class="rail-stat-value">$0.12</span></div>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+
+  <div class="footnote">
+    <span>设计稿 v1 · 已完成态（3 栏布局 · Lucide 图标）</span>
+    <span class="mono">completed</span>
+  </div>
+
+</div>
+<script>
+(function () {
+  const html = document.documentElement;
+  const body = document.body;
+  const themeBtn = document.getElementById('themeToggle');
+  const savedTheme = localStorage.getItem('dr-theme') || 'light';
+  html.setAttribute('data-theme', savedTheme);
+  themeBtn.addEventListener('click', () => {
+    const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    html.setAttribute('data-theme', next);
+    localStorage.setItem('dr-theme', next);
+  });
+
+  const costExpand = document.getElementById('costExpand');
+  const savedCost = localStorage.getItem('dr-show-cost') || '0';
+  body.setAttribute('data-show-cost', savedCost);
+  costExpand.setAttribute('aria-expanded', savedCost === '1');
+  function setCost(v) {
+    body.setAttribute('data-show-cost', v);
+    costExpand.setAttribute('aria-expanded', v === '1');
+    localStorage.setItem('dr-show-cost', v);
+  }
+  costExpand.addEventListener('click', () => setCost(body.getAttribute('data-show-cost') === '1' ? '0' : '1'));
+
+  // Splitter
+  const main = document.getElementById('main');
+  const leftPane = document.getElementById('leftPane');
+  const splitter = document.getElementById('splitter');
+  const savedW = parseInt(localStorage.getItem('dr-left-w') || '380', 10);
+  leftPane.style.width = savedW + 'px';
+  let dragging = false;
+  function onMove(e) {
+    if (!dragging) return;
+    const rect = main.getBoundingClientRect();
+    let w = e.clientX - rect.left;
+    const min = 280, max = rect.width - 600;
+    if (w < min) w = min;
+    if (w > max) w = max;
+    leftPane.style.width = w + 'px';
+  }
+  function onUp() {
+    if (!dragging) return;
+    dragging = false;
+    body.classList.remove('is-dragging');
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+    localStorage.setItem('dr-left-w', leftPane.getBoundingClientRect().width);
+  }
+  splitter.addEventListener('mousedown', e => {
+    dragging = true;
+    body.classList.add('is-dragging');
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+    e.preventDefault();
+  });
+
+  // TOC scroll-spy
+  const tocLinks = document.querySelectorAll('.toc-link');
+  const sections = Array.from(tocLinks).map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  const center = document.querySelector('.pane-center');
+  if (center && sections.length) {
+    center.addEventListener('scroll', () => {
+      let activeIdx = 0;
+      for (let i = 0; i < sections.length; i++) {
+        if (sections[i].getBoundingClientRect().top - center.getBoundingClientRect().top <= 60) activeIdx = i;
+      }
+      tocLinks.forEach((a, i) => a.classList.toggle('active', i === activeIdx));
+    });
+    tocLinks.forEach(a => a.addEventListener('click', e => {
+      e.preventDefault();
+      const t = document.querySelector(a.getAttribute('href'));
+      if (t) center.scrollTo({ top: t.offsetTop - 16, behavior: 'smooth' });
+    }));
+  }
+})();
+</script>
+</body>
+</html>
