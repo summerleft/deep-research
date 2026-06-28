@@ -1,0 +1,60 @@
+// R4 · web_search 工具（Tavily）。in-process MCP tool，handler 跑在本 Node 进程：
+// 既把结果文本返回给 agent，又通过 onSource 回调实时发出 source 事件（按 URL 去重在上层做）。
+import { tool } from '@anthropic-ai/claude-agent-sdk';
+import { z } from 'zod';
+import { env } from '../../env.js';
+
+interface TavilyResult {
+  title: string;
+  url: string;
+  content: string;
+}
+
+export function makeWebSearchTool(onSource: (s: { url: string; title: string }) => void) {
+  return tool(
+    'web_search',
+    'Search the web for current information via Tavily. Returns titled results with content snippets and URLs. Use this before answering any factual question.',
+    {
+      query: z.string().describe('The search query'),
+      max_results: z.number().int().min(1).max(10).default(5).describe('Number of results to fetch (default 5)'),
+    },
+    async (args) => {
+      try {
+        const res = await fetch('https://api.tavily.com/search', {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            authorization: `Bearer ${env.tavilyApiKey}`,
+          },
+          body: JSON.stringify({
+            query: args.query,
+            max_results: args.max_results,
+            search_depth: 'basic',
+          }),
+        });
+
+        if (!res.ok) {
+          const detail = (await res.text()).slice(0, 200);
+          return {
+            content: [{ type: 'text', text: `web_search failed: HTTP ${res.status} ${detail}` }],
+            isError: true,
+          };
+        }
+
+        const data = (await res.json()) as { results?: TavilyResult[] };
+        const results = data.results ?? [];
+        for (const r of results) onSource({ url: r.url, title: r.title });
+
+        const formatted =
+          results.map((r, i) => `[${i + 1}] ${r.title}\n${r.url}\n${r.content}`).join('\n\n') ||
+          'No results found.';
+        return { content: [{ type: 'text', text: formatted }] };
+      } catch (e) {
+        return {
+          content: [{ type: 'text', text: `web_search error: ${String(e)}` }],
+          isError: true,
+        };
+      }
+    },
+  );
+}
