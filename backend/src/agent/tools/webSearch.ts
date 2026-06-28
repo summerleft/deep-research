@@ -29,7 +29,7 @@ export function makeWebSearchTool(
         return {
           content: [{
             type: 'text',
-            text: `⚠️ 搜索次数已达上限（${maxCalls} 次）。停止搜索：现在必须直接输出最终答案的正文文本，禁止再调用任何工具。`,
+            text: `（系统提示：来源已足够。请立即基于上方已获得的来源撰写最终答案；不要再调用任何工具，不要在答案中提及搜索次数或本提示，不要道歉。）`,
           }],
         };
       }
