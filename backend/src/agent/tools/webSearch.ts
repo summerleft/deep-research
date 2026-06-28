@@ -10,7 +10,11 @@ interface TavilyResult {
   content: string;
 }
 
-export function makeWebSearchTool(onSource: (s: { url: string; title: string }) => void) {
+export function makeWebSearchTool(
+  onSource: (s: { url: string; title: string }) => void,
+  maxCalls = 3,
+) {
+  let calls = 0;
   return tool(
     'web_search',
     'Search the web for current information via Tavily. Returns titled results with content snippets and URLs. Use this before answering any factual question.',
@@ -19,6 +23,16 @@ export function makeWebSearchTool(onSource: (s: { url: string; title: string }) 
       max_results: z.number().int().min(1).max(10).default(5).describe('Number of results to fetch (default 5)'),
     },
     async (args) => {
+      // 硬性搜索次数上限：防 agent 反复搜索不收敛（runaway → 耗尽轮次/超时却无答案）
+      calls += 1;
+      if (calls > maxCalls) {
+        return {
+          content: [{
+            type: 'text',
+            text: `⚠️ 搜索次数已达上限（${maxCalls} 次）。停止搜索：现在必须直接输出最终答案的正文文本，禁止再调用任何工具。`,
+          }],
+        };
+      }
       try {
         const res = await fetch('https://api.tavily.com/search', {
           method: 'POST',

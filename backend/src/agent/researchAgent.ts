@@ -7,13 +7,14 @@ import { makeWebSearchTool } from './tools/webSearch.js';
 import { EventQueue, type ResearchEvent } from './events.js';
 
 const SYSTEM_PROMPT = `你是一个联网研究助手。对于用户的问题：
-1. 必须先调用 web_search 工具（至少一次）获取最新网络来源，再作答。问题较宽时可用不同关键词搜索 1-3 次。
+1. 先调用 web_search 获取最新来源：**最多 2 次**（确有必要才用第 3 次）。一拿到结果就**立即基于结果撰写完整答案，绝不反复搜索**。
 2. 只依据搜索结果作答，不要编造事实或 URL。
 3. 用与用户提问相同的语言，写一段清晰、结构化、有重点的回答。
 4. 在相关处用 [N] 角标标注来源。
 回答聚焦，不要冗长。`;
 
-const MAX_TURNS = 6;
+const MAX_TURNS = 10; // 给"搜索 + 综合"留足轮次（搜索另有 2 次硬上限兜底）
+const MAX_SEARCHES = 2; // web_search 硬上限：搜满即逼 agent 转入作答
 const OVERALL_TIMEOUT_MS = 120_000; // 防 runaway：整体硬超时
 
 export async function* runResearch(
@@ -28,7 +29,7 @@ export async function* runResearch(
     queue.push({ type: 'source', url: s.url, title: s.title });
   };
 
-  const webSearch = makeWebSearchTool(emitSource);
+  const webSearch = makeWebSearchTool(emitSource, MAX_SEARCHES);
   const searchServer = createSdkMcpServer({ name: 'search', version: '1.0.0', tools: [webSearch] });
 
   // 后台驱动 SDK 主循环，把 text/done/error push 进队列
@@ -79,11 +80,16 @@ export async function* runResearch(
       queue.push({ type: 'done' });
     } catch (e) {
       logLlmCall({ agent: 'research', model: llm.model, base: llm.baseUrl, status: 'error', note: String(e) });
-      queue.push({
-        type: 'error',
-        message: String(e),
-        suggested_action: '稍后重试；确认 LiteLLM 容器健康、DeepSeek key 有效、网络可用。',
-      });
+      if (textEmitted) {
+        // 已产出部分答案（如触达轮次上限被 SDK 抛错）→ 优雅收尾，不当失败
+        queue.push({ type: 'done' });
+      } else {
+        queue.push({
+          type: 'error',
+          message: String(e),
+          suggested_action: '稍后重试；确认 LiteLLM 容器健康、DeepSeek key 有效、网络可用。',
+        });
+      }
     } finally {
       clearTimeout(timer);
       queue.close();
