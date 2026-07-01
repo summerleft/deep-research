@@ -34,6 +34,56 @@ export function extractJson(raw: string): string | null {
   return null;
 }
 
+// 便宜 provider（DeepSeek）常见 JSON 缺陷：字符串值里出现**未转义的裸控制字符**（换行/制表/回车）。
+// JSON.parse 会拒绝它们。这里在「字符串内部」把裸控制字符转义为合法形式（\n \t \r），字符串外原样保留。
+// 注意：未转义的内部双引号无法可靠自动修（会歧义），改由 prompt 侧规避（见 planner SYSTEM）。
+export function repairControlChars(jsonStr: string): string {
+  let out = '';
+  let inStr = false;
+  let esc = false;
+  for (let i = 0; i < jsonStr.length; i++) {
+    const ch = jsonStr[i];
+    if (inStr) {
+      if (esc) {
+        out += ch;
+        esc = false;
+        continue;
+      }
+      if (ch === '\\') {
+        out += ch;
+        esc = true;
+        continue;
+      }
+      if (ch === '"') {
+        out += ch;
+        inStr = false;
+        continue;
+      }
+      if (ch === '\n') { out += '\\n'; continue; }
+      if (ch === '\r') { out += '\\r'; continue; }
+      if (ch === '\t') { out += '\\t'; continue; }
+      out += ch;
+      continue;
+    }
+    if (ch === '"') inStr = true;
+    out += ch;
+  }
+  return out;
+}
+
+// 稳健解析：先直接 parse；失败则修裸控制字符后再 parse。两者都失败抛原始错误。
+export function parseJsonLenient(jsonStr: string): unknown {
+  try {
+    return JSON.parse(jsonStr);
+  } catch (first) {
+    try {
+      return JSON.parse(repairControlChars(jsonStr));
+    } catch {
+      throw first;
+    }
+  }
+}
+
 export type RetryLogger = (msg: string) => void;
 
 export interface ParseWithRetryOpts<T> {
@@ -74,7 +124,7 @@ export async function parseWithRetry<T>(opts: ParseWithRetryOpts<T>): Promise<Pa
     const jsonStr = extractJson(raw);
     if (jsonStr) {
       try {
-        const parsed = JSON.parse(jsonStr);
+        const parsed = parseJsonLenient(jsonStr);
         const res = opts.schema.safeParse(parsed);
         if (res.success) {
           if (attempt > 1) log(`[${role}] retry succeeded on attempt ${attempt}`);

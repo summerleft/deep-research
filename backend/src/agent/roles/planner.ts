@@ -16,6 +16,10 @@ const SYSTEM_PROMPT = `你是研究规划师（planner）。把用户的开放�
 - 每个子问题都要能独立丢给一个检索 agent 调研，合起来覆盖原问题。
 - id 用短横线英文 slug（如 "react-19-server-comp"）。
 - 只输出 JSON，不要任何解释文字。用 \`\`\`json 代码块包裹。
+【JSON 合法性硬约束（务必遵守，否则会被拒绝）】
+- 每个字符串值写成**一行**，值内**不要换行**。
+- 字符串值内**不要出现英文双引号 "**；需要强调术语时用中文引号「」或直接不加引号。
+- 不要出现未转义的控制字符。
 输出格式：
 {"sub_questions":[{"id":"slug","question":"完整子问题","rationale":"为什么拆这条"}]}`;
 
@@ -36,8 +40,11 @@ export async function runPlanner(userQuery: string, opts: RunPlannerOpts = {}): 
   const call =
     opts.call ??
     (async (_attempt: number, feedback: string | null): Promise<string> => {
+      const hint = feedback && /JSON\.parse|Expected|control character|Unexpected/i.test(feedback)
+        ? '\n特别注意：字符串值内不要有英文双引号和换行（这是上次失败的常见原因）。'
+        : '';
       const prompt = feedback
-        ? `原始问题：${userQuery}\n\n【上一次输出不合规，被拒绝】原因：${feedback}\n请严格按系统提示的 schema 重新只输出合规 JSON（用 \`\`\`json fence）。`
+        ? `原始问题：${userQuery}\n\n【上一次输出不合规，被拒绝】原因：${feedback}${hint}\n请严格按系统提示的 schema 重新只输出合规 JSON（用 \`\`\`json fence）。`
         : userQuery;
       return complete({ system: SYSTEM_PROMPT, prompt, model, signal: opts.signal });
     });
