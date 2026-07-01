@@ -6,6 +6,7 @@
 // 诚实原则：ANTHROPIC_API_KEY 为空时自动跳过 claude 一侧，并把「未达 10/10」如实报告为非通过，
 // 绝不伪造 Claude 侧结果（对齐 CLAUDE.md：不静默锁死 provider、不造数据）。
 import { runPlanner } from '../src/agent/roles/planner.js';
+import { env } from '../src/env.js';
 
 const QUERIES = [
   '对比 React 19 和 Vue 3.5 的服务端组件机制',
@@ -19,7 +20,8 @@ function providers(): string[] {
   const fromEnv = process.env.PLANNER_TEST_PROVIDERS;
   if (fromEnv) return fromEnv.split(',').map((s) => s.trim()).filter(Boolean);
   const list = ['deepseek-v4'];
-  if (process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_API_KEY.trim()) list.push('claude');
+  // 用 env.upstreamAnthropicKey（bootstrap 覆写前捕获的真实上游 key），不是被覆写的 process.env（永远非空）。
+  if (env.upstreamAnthropicKey) list.push('claude');
   return list;
 }
 

@@ -16,4 +16,7 @@ export const env = {
   llmModel: process.env.LLM_MODEL ?? 'deepseek-v4',
   // R4 · Tavily web_search
   tavilyApiKey: process.env.TAVILY_API_KEY ?? '',
+  // 上游真实 Anthropic key（demo/跨 provider 用）。⚠️ 必须在此捕获：bootstrap.ts 随后会把
+  // process.env.ANTHROPIC_API_KEY 覆写成 LiteLLM master key，之后再读就永远"非空"了（R7 检测靠这个判断 claude 可用性）。
+  upstreamAnthropicKey: (process.env.ANTHROPIC_API_KEY ?? '').trim(),
 };
