@@ -60,8 +60,13 @@ app.post('/api/research', async (c) => {
   });
 });
 
-serve({ fetch: app.fetch, port: env.backendPort }, (info) => {
-  console.log(`[backend] listening on http://localhost:${info.port}`);
-});
+// 仅当本文件是进程入口时才监听端口；被测试脚本 import { app } 时不起 socket（供 app.request 内测）。
+import { pathToFileURL } from 'node:url';
+const isMain = !!process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (isMain) {
+  serve({ fetch: app.fetch, port: env.backendPort }, (info) => {
+    console.log(`[backend] listening on http://localhost:${info.port}`);
+  });
+}
 
 export { app };
