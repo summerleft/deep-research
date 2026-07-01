@@ -5,7 +5,8 @@
 
 ## 当前状态
 - ✅ **Phase 2（多 agent 编排）R1–R7 完成，在分支 `phase-2-multi-agent-orchestration`**（每 R 一次 commit，未 merge）。
-- 端到端实测通：前端 → `POST /api/research`(SSE) → **代码化 orchestrator(main agent)** → planner 拆 2-4 子问题 → N 个 searcher（隔离 `query()`+web_search，串行）→ synthesizer 流式综合 → 数字 `[N]` 引用。
+- 端到端实测通：前端 → `POST /api/research`(SSE) → **代码化 orchestrator(main agent)** → planner 拆 2-4 子问题 → N 个 searcher（隔离 `query()`+web_search，**并行 dispatch，并发上限 `SEARCHER_CONCURRENCY` 默认 3**）→ synthesizer 流式综合 → 数字 `[N]` 引用。
+- **并行 stretch goal 已做**（`agent/concurrency.ts::mapWithConcurrency` worker-pool，保序回收）：实测「首个 subagent_done 前 3 个 subagent_started」=真并行；事件顺序契约 + citation-link 全保持；前端多个子任务同时转圈（无需改前端）。
 - 关键实测：`plan_generated=1`、`subagent_started==subagent_done==子问题数`、顺序✓、`citation-link maxN≤来源数`、partial-failure HTTP 200 + 降级声明、retry-on-bad-json success:true。
 - **`scripts/verify-phase-2.sh` → passed 8 · failed 1**（唯一 failed = cross-provider-json 缺 Claude key）。
 - ⚠️ **R7 跨 provider 仅 DeepSeek 侧已跑（5/5，JSON 韧性修复后稳定——见下）**；Claude 侧因 `.env` 无 `ANTHROPIC_API_KEY` **待跑**（脚本就绪，填 key 后 `pnpm -C backend exec tsx scripts/test-planner-json.ts` 补 10/10；**未伪造 Claude 数据**）。
