@@ -4,7 +4,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { streamSSE } from 'hono/streaming';
 import { z } from 'zod';
-import { runResearch } from './agent/researchAgent.js';
+import { runResearch } from './agent/orchestrator.js';
 
 const app = new Hono();
 
@@ -14,7 +14,7 @@ app.use('/api/*', cors());
 // R2 · 健康检查
 app.get('/healthz', (c) => c.json({ ok: true }));
 
-// R5 · POST /api/research —— Zod 校验 body，返回 SSE 流（事件集 TD §6.1）
+// R5 · POST /api/research —— Zod 校验 body，返回 SSE 流（Phase 2 事件集 TD §6.2：多 agent 编排）
 const ResearchBody = z.object({
   query: z.string().min(1, 'query 不能为空'),
 });
