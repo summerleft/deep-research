@@ -1,12 +1,24 @@
 # DeepResearch · 进度（live status）
 
 > 给**新会话 / 新 agent 快速接续**用。详细愿景/规格仍看 `PROJECT.md` / `PRD.html` / `TD.html`。
-> 最近更新：2026-06-28（Phase 1 合并 main 后）。
+> 最近更新：2026-07-01（Phase 2 分支完成，待用户 review/merge）。
 
 ## 当前状态
-- ✅ **Phase 1（管道贯通）R1–R8 + 引用 registry 完成，已合并 `main`**（merge commit）。`scripts/verify-phase-1.sh` **8/8**。
-- 端到端实测通：前端 → `POST /api/research`(SSE) → Agent SDK **单 agent** + Tavily `web_search` → LiteLLM → DeepSeek V4 → 流式答案 + 引用（registry 稳定 `[S#]`）。
-- 🔜 **下一步：Phase 2（多 agent 编排）**。开工前重读 `doc/PRD.html §4` + `doc/TD.html`，并按 CLAUDE.md 的 Tier 1 协作约定走。
+- ✅ **Phase 2（多 agent 编排）R1–R7 完成，在分支 `phase-2-multi-agent-orchestration`**（每 R 一次 commit，未 merge）。
+- 端到端实测通：前端 → `POST /api/research`(SSE) → **代码化 orchestrator(main agent)** → planner 拆 2-4 子问题 → N 个 searcher（隔离 `query()`+web_search，串行）→ synthesizer 流式综合 → 数字 `[N]` 引用。
+- 关键实测：`plan_generated=1`、`subagent_started==subagent_done==子问题数`、顺序✓、`citation-link maxN≤来源数`、partial-failure HTTP 200 + 降级声明、retry-on-bad-json success:true。
+- **`scripts/verify-phase-2.sh` → passed 8 · failed 1**（唯一 failed = cross-provider-json 缺 Claude key）。
+- ⚠️ **R7 跨 provider 仅 DeepSeek 侧已跑（5/5，JSON 韧性修复后稳定——见下）**；Claude 侧因 `.env` 无 `ANTHROPIC_API_KEY` **待跑**（脚本就绪，填 key 后 `pnpm -C backend exec tsx scripts/test-planner-json.ts` 补 10/10；**未伪造 Claude 数据**）。
+- 🐛 **踩坑 finding**：DeepSeek planner 在字符串值内写未转义英文双引号/裸换行 → 一次 clean run 仅 3/5 且重试不收敛。修：`json.ts::repairControlChars` + planner prompt「值单行、不用英文双引号」→ 5/5。便宜 provider「prompt 侧规避坏 JSON」比「parser 侧修复」更有效（Phase 4 insight 候选）。
+- ✅ Phase 1（管道贯通）R1–R8 已合并 `main`。`scripts/verify-phase-1.sh` 8/8。
+- 🔜 **下一步：用户 review + merge Phase 2 → 再做 Phase 3（critic-actor + cost tracking + eval 数据集 + 单测）**。
+
+## Phase 2 架构要点（接续必读）
+- **main agent = 代码控制面 `backend/src/agent/orchestrator.ts`**，不是 LLM 主循环——为满足确定性事件序列验收。仍是 lead-orchestrator：sub-agent 是 fresh-context `query()`，只回流 final message，无 sibling 通信。
+- 角色文件 `backend/src/agent/roles/{planner,searcher,synthesizer}.ts`；`SourceRegistry` = main agent 的 blackboard（跨 searcher 全局去重 + 数字 `[N]` 编号）。
+- JSON 韧性：`agent/json.ts` 的 `extractJson`（容忍 fence/裸 JSON）+ `parseWithRetry`（失败原因回注、有界 3 次防 runaway）。
+- SSE Phase 2 事件在 `agent/events.ts`；前端两栏展示在 `frontend/src/app/page.tsx`。
+- 测试脚本在 `backend/scripts/`：`test-planner-json`(R7) / `test-searcher` / `test-synthesizer` / `force-bad-json`(R6) / `mock-subagent-fail`(R6) / `check-sse`。验收 `scripts/verify-phase-2.sh`。
 
 ## 怎么跑起来
 1. `cp .env.example .env`，填 `DEEPSEEK_API_KEY` + `TAVILY_API_KEY`（demo 才需 `ANTHROPIC_API_KEY`）。本机原生 postgres 占 5432 → 已默认 `POSTGRES_PORT=5433`。
@@ -32,8 +44,8 @@
 | Phase | 状态 |
 |---|---|
 | P1 管道贯通 | ✅ done（merged） |
-| P2 多 agent 编排（planner/searcher/synthesizer + retry/partial-failure + 跨 provider JSON） | 🔜 next |
-| P3 工程灵魂（critic-actor + cost tracking + eval 数据集 + 单测） | 待 |
+| P2 多 agent 编排（planner/searcher/synthesizer + retry/partial-failure + 跨 provider JSON） | ✅ 分支完成，待 review/merge（R7 Claude 侧待 key） |
+| P3 工程灵魂（critic-actor + cost tracking + eval 数据集 + 单测） | 🔜 next |
 | P4 评估 + insight（eval/judge/对比/README 三件套；**无视频**） | 待 |
 
 ## 技术债（后续 phase 还）
