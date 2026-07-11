@@ -54,7 +54,13 @@
 - sub-agent retry / partial-failure 深化（P2）；跨 provider 在 Claude 验证（P2/P4）
 - 引用校验仅观测级——正文非法 `[S#]` 未在渲染期剔除（P2）；引用列表"分组"显示 cited/consulted（P2）
 - token 成本落库 + Redis 缓存（P3）；LLM 调用限流（P3）
+- **来源内容质量受限于 Tavily `search_depth: basic`**（P3/P4 决策点）：现用 `basic`，`content` = 官方口径「每个 URL 一段 NLP 摘要」（query-agnostic、整页概括，非按子问题重排的片段），关键细节可能被摘要平均掉。可选升级：① `search_depth: advanced`（query-aware reranked chunks、`chunks_per_source` 可控，代价 2× credit + 延迟）；② `include_raw_content` / `/extract` 端点取清洗后全文供「深读」。另 `score`（query↔内容相关度）字段现**未用于过滤**，来者不拒。依据官方 doc：docs.tavily.com/documentation/api-reference/endpoint/search。
 - `frontend/src/app/fonts/Geist*.woff` 是未用死文件（改系统字体后遗留），可删
+- **前端 R5 流式渲染性能**（未来）：`<ReactMarkdown>{answer}</ReactMarkdown>` 每个 `final_answer` delta 全量重 parse（O(L²)）+ 每事件一次 `setState` 无批处理（跨 SSE 事件是独立异步续体，React18 自动 batch 盖不住）。修：rAF 批量 delta，或流式期渲染纯文本、`done` 时才 parse markdown。当前 1-2k 字可跑，长答案/低端机会 jank。
+- **前端断线不可恢复**（架构级，未来最值钱）：现 `POST /api/research` 直接流式、客户端断开即 `index.ts` `ac.abort()` 杀研究（「断即杀」）；无 job 存储 / 事件持久化 / `Last-Event-ID`。修：`POST` 建 job 返回 jobId + `GET /:id/stream` 订阅 + Redis 持久化 → 断点续传（工作绑 job 不绑 socket，接面试 Q5/Q13）。
+- **前端事件 fold 无 exhaustive 检查**（小）：`page.tsx` 的 `switch(ev.type)` 无 `default`/`assertNever`，新增事件类型会被静默忽略（现有类型仍类型安全）。修：抽 `useReducer` + `default: assertNever(ev)`，漏 case 即编译报错。
+- **取消「最后一公里」已核实 honor**：控制链前端 AbortController→fetch→后端 request 断连→orchestrator signal→各 role 均 `signal.addEventListener('abort', ()=>q.interrupt())`（`searcher.ts`:70 / `complete.ts`:28,61）。剩余固有代价：interrupt 异步 + 已计费在飞 token 停不掉。真正的技术债在此之上是「断即杀 vs 可续传」（见上条断线不可恢复）。
+- **错误恢复缺 replan / searcher retry**（P3+）：单个 searcher 失败直接判 failed→partial，**不重试/不重派该子问题**（只 planner 有 JSON retry）；planner 拆出的 plan 不好也不 replan。PRD §7 提过 replan 是选项，现选了 partial-output 更简路径。可加：失败 searcher 重试 1 次 / 低质量 plan 触发 replan。
 
 ## 个人学习资产
 - `interview-notes.html`（根目录，**gitignored**）：面试题 + 标准答案 + harness engineering 清单 + P1 总结。
