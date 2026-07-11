@@ -30,3 +30,15 @@ export const SearcherOutputSchema = z.object({
 });
 
 export type SearcherOutput = z.infer<typeof SearcherOutputSchema>;
+
+export const CriticOutputSchema = z.object({
+  weak_claims: z.array(
+    z.object({
+      claim: z.string().min(1),
+      why_weak: z.string().min(1),
+    })
+  ).max(3),
+  confidence: z.number().min(0).max(1),
+});
+
+export type CriticOutput = z.infer<typeof CriticOutputSchema>;
