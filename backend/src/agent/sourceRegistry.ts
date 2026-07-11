@@ -11,7 +11,7 @@
 // （跨 searcher 去重），synthesizer 只引用其中的 id。契合"经 main agent 中转、不 sibling 通信"。
 
 export interface RegisteredSource {
-  id: string; // 稳定全局 id，如 "S3"
+  id: string; // 稳定全局 id（P2 起用数字，如 "3"）→ 正文角标 [3] 与来源列表 [3] 1:1 对齐
   url: string;
   title: string;
 }
@@ -26,7 +26,7 @@ export class SourceRegistry {
   add(url: string, title: string): { source: RegisteredSource; isNew: boolean } {
     const existing = this.byUrl.get(url);
     if (existing) return { source: existing, isNew: false };
-    const source: RegisteredSource = { id: `S${this.byUrl.size + 1}`, url, title };
+    const source: RegisteredSource = { id: `${this.byUrl.size + 1}`, url, title };
     this.byUrl.set(url, source);
     return { source, isNew: true };
   }
@@ -42,12 +42,23 @@ export class SourceRegistry {
     return [...this.byUrl.values()];
   }
 
+  size(): number {
+    return this.byUrl.size;
+  }
+
+  /** synthesizer 注入用：把 blackboard 全部来源渲染成带编号的清单，供综合时按 [N] 引用。 */
+  toNumberedList(): string {
+    return this.list()
+      .map((s) => `[${s.id}] ${s.title} — ${s.url}`)
+      .join('\n');
+  }
+
   /**
-   * ④ harness 校验：从答案文本提取被引用的 [S#] id，分出合法 / 幻觉。
+   * ④ harness 校验：从答案文本提取被引用的 [N] id，分出合法 / 幻觉。
    * 关键：界面渲染只依据本 registry，幻觉 id 天然没有渲染目标（优雅降级，不会污染来源列表）。
    */
   validateCitations(answer: string): { valid: string[]; hallucinated: string[] } {
-    const cited = [...new Set([...answer.matchAll(/\[(S\d+)\]/g)].map((m) => m[1]))];
+    const cited = [...new Set([...answer.matchAll(/\[(\d+)\]/g)].map((m) => m[1]))];
     const valid = cited.filter((id) => this.get(id) !== undefined);
     const hallucinated = cited.filter((id) => this.get(id) === undefined);
     return { valid, hallucinated };

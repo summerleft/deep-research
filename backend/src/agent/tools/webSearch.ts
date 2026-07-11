@@ -15,6 +15,8 @@ export function makeWebSearchTool(
   registry: SourceRegistry,
   emitSource: (s: RegisteredSource) => void,
   maxCalls = 3,
+  // P2：每次搜索把命中的来源（新增+复用）回报调用方，供 searcher 统计自己触达的 source（source_count）。
+  onSourcesTouched?: (touched: Array<{ source: RegisteredSource; snippet: string }>) => void,
 ) {
   let calls = 0;
   return tool(
@@ -61,12 +63,15 @@ export function makeWebSearchTool(
         const results = data.results ?? [];
 
         // 每条结果登记进 registry → 拿稳定 id；首次见到才发 source 事件（去重）。
-        // 返回给模型的文本带 [S#]，模型只能引用这些 id（部件②）。
+        // 返回给模型的文本带 [N]，模型只能引用这些 id（部件②）。
+        const touched: Array<{ source: RegisteredSource; snippet: string }> = [];
         const lines = results.map((r) => {
           const { source, isNew } = registry.add(r.url, r.title);
           if (isNew) emitSource(source);
+          touched.push({ source, snippet: r.content });
           return `[${source.id}] ${r.title}\n${r.url}\n${r.content}`;
         });
+        if (touched.length) onSourcesTouched?.(touched);
         const formatted = lines.join('\n\n') || 'No results found.';
         return { content: [{ type: 'text', text: formatted }] };
       } catch (e) {

@@ -16,4 +16,9 @@ export const env = {
   llmModel: process.env.LLM_MODEL ?? 'deepseek-v4',
   // R4 · Tavily web_search
   tavilyApiKey: process.env.TAVILY_API_KEY ?? '',
+  // Phase 2 stretch：searcher 并行 dispatch 的并发上限（护 Tavily 免费额度 / 上游 QPS）。默认 3，最小 1。
+  searcherConcurrency: Math.max(1, Number(process.env.SEARCHER_CONCURRENCY ?? 3) || 3),
+  // 上游真实 Anthropic key（demo/跨 provider 用）。⚠️ 必须在此捕获：bootstrap.ts 随后会把
+  // process.env.ANTHROPIC_API_KEY 覆写成 LiteLLM master key，之后再读就永远"非空"了（R7 检测靠这个判断 claude 可用性）。
+  upstreamAnthropicKey: (process.env.ANTHROPIC_API_KEY ?? '').trim(),
 };

@@ -4,7 +4,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { streamSSE } from 'hono/streaming';
 import { z } from 'zod';
-import { runResearch } from './agent/researchAgent.js';
+import { runResearch } from './agent/orchestrator.js';
 
 const app = new Hono();
 
@@ -14,7 +14,7 @@ app.use('/api/*', cors());
 // R2 · 健康检查
 app.get('/healthz', (c) => c.json({ ok: true }));
 
-// R5 · POST /api/research —— Zod 校验 body，返回 SSE 流（事件集 TD §6.1）
+// R5 · POST /api/research —— Zod 校验 body，返回 SSE 流（Phase 2 事件集 TD §6.2：多 agent 编排）
 const ResearchBody = z.object({
   query: z.string().min(1, 'query 不能为空'),
 });
@@ -60,8 +60,13 @@ app.post('/api/research', async (c) => {
   });
 });
 
-serve({ fetch: app.fetch, port: env.backendPort }, (info) => {
-  console.log(`[backend] listening on http://localhost:${info.port}`);
-});
+// 仅当本文件是进程入口时才监听端口；被测试脚本 import { app } 时不起 socket（供 app.request 内测）。
+import { pathToFileURL } from 'node:url';
+const isMain = !!process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (isMain) {
+  serve({ fetch: app.fetch, port: env.backendPort }, (info) => {
+    console.log(`[backend] listening on http://localhost:${info.port}`);
+  });
+}
 
 export { app };

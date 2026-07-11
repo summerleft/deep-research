@@ -1,12 +1,31 @@
 // 所有 HTTP / SSE 调用集中走这里；组件内不直接 fetch（CLAUDE.md / TD §2 工程纪律）。
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:3001";
 
-// SSE Phase 1 事件集，与 backend src/agent/events.ts 对齐（TD §6.1）
+// SSE 事件集，与 backend src/agent/events.ts 对齐（TD §6.1 Phase 1 + §6.2 Phase 2）
+export interface PlanSubQuestion {
+  id: string;
+  question: string;
+  rationale: string;
+}
+
 export type ResearchEvent =
+  // —— Phase 1 最小集 ——
   | { type: "text"; delta: string }
-  | { type: "source"; id: string; url: string; title: string } // id = 后端 registry 的稳定 id（如 S3）
+  | { type: "source"; id: string; url: string; title: string } // id = 后端 blackboard 的数字稳定 id（如 "3"）
   | { type: "done" }
-  | { type: "error"; message: string; suggested_action: string };
+  | { type: "error"; message: string; suggested_action: string }
+  // —— Phase 2 多 agent 编排 ——
+  | { type: "plan_generated"; sub_questions: PlanSubQuestion[] }
+  | { type: "subagent_started"; sub_question_id: string }
+  | { type: "subagent_progress"; sub_question_id: string; status: "searching" | "analyzing" }
+  | {
+      type: "subagent_done";
+      sub_question_id: string;
+      summary: string;
+      source_count: number;
+      status: "ok" | "failed";
+    }
+  | { type: "final_answer"; delta: string };
 
 /** 普通 JSON 请求 */
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
