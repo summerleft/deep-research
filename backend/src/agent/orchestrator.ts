@@ -9,15 +9,25 @@ import { env } from '../env.js';
 import { logLlmCall } from '../llm/logger.js';
 import { runPlanner } from './roles/planner.js';
 import { runSearcher } from './roles/searcher.js';
-import { runSynthesizer, type SynthFinding } from './roles/synthesizer.js';
+import { runSynthesizer, type SynthFinding, type SynthInput } from './roles/synthesizer.js';
+import { runCritic } from './roles/critic.js';
 import { SourceRegistry, type RegisteredSource } from './sourceRegistry.js';
 import { EventQueue, type ResearchEvent } from './events.js';
 import { mapWithConcurrency } from './concurrency.js';
+
+// R2 · critic-actor 收敛：confidence 达标 或 迭代满上限，任一即停（防无限互怼烧钱）。后续可挪到 env。
+const MAX_CRITIC_ROUNDS = 2;
+const CONVERGENCE_THRESHOLD = 0.8;
 
 export interface OrchestratorOpts {
   model?: string;
   /** 测试注入：强制第 i 个 searcher 失败（partial-failure 验收）。默认读 env RESEARCH_FORCE_FAIL_SUBAGENT。 */
   forceFailIndex?: number;
+  /**
+   * 测试注入：覆盖循环里 critic 的真实 LLM 调用（converge-cap 验收）。
+   * force-low-confidence.ts 用它确定性地喂低 confidence，证明"持续低分→恰好 2 轮停止"，不真烧 critic token。
+   */
+  criticCall?: (attempt: number, feedback: string | null) => Promise<string>;
 }
 
 function envForceFailIndex(): number | undefined {
@@ -113,8 +123,20 @@ export async function* runResearch(
       }));
       const okCount = searchResults.filter((r) => r.status === 'ok').length;
 
-      // ── 3) Synthesizer：综合成带 [N] 引用的报告（流式 final_answer）──────────
+      // ── 3) Synthesizer + critic-actor 循环（R2）────────────────────────────
       const failCount = findings.length - okCount;
+
+      // 改动点1：流式产一版草稿 —— 边 push final_answer delta 边累加完整文本返回。
+      // v1 与每次改稿都走它；累加出的完整 draft 即喂给 critic 的输入。
+      const streamDraft = async (synthInput: SynthInput): Promise<string> => {
+        let d = '';
+        for await (const delta of runSynthesizer(synthInput, { model, signal })) {
+          d += delta;
+          queue.push({ type: 'final_answer', delta });
+        }
+        return d;
+      };
+
       logLlmCall({
         agent: 'synthesizer',
         model,
@@ -123,12 +145,62 @@ export async function* runResearch(
         note: `ok=${okCount}/${findings.length}`,
       });
 
-      let answer = '';
-      for await (const delta of runSynthesizer({ userQuery, findings, registry }, { model, signal })) {
-        answer += delta;
-        queue.push({ type: 'final_answer', delta });
+      // draft_1（v1，流给前端）
+      let draft = await streamDraft({ userQuery, findings, registry });
+
+      // 改动点2核心：critic-actor 循环。交"最后被 critic 审过的稿"；Markov 只带最新 draft + 最新意见。
+      for (let round = 1; round <= MAX_CRITIC_ROUNDS; round++) {
+        // critic 审的是"纯 draft"（此刻还没追加 partial-failure 说明 / 引用校验）
+        const cst0 = Date.now();
+        const fb = await runCritic(
+          { userQuery, draftAnswer: draft, registry },
+          { model, signal, log, call: opts.criticCall },
+        );
+        logLlmCall({
+          agent: 'critic',
+          model,
+          base: llm.baseUrl,
+          status: fb.success ? 'ok' : 'error',
+          latencyMs: Date.now() - cst0,
+          note: fb.success
+            ? `round=${round} confidence=${fb.data?.confidence} weak=${fb.data?.weak_claims.length}`
+            : `round=${round} ${fb.error ?? 'unknown'}`,
+        });
+
+        // 降级：critic 崩/超时 → 停循环，交当前 draft，研究不因此挂（增强项非闸门）
+        if (!fb.success || !fb.data) break;
+
+        // critique 可见化：前端渲染成「审阅意见」块
+        queue.push({
+          type: 'critic_feedback',
+          weak_claims: fb.data.weak_claims,
+          confidence: fb.data.confidence,
+          iteration: round,
+        });
+
+        // 收敛：达标 → 交当前（已审）draft
+        if (fb.data.confidence >= CONVERGENCE_THRESHOLD) break;
+        // 撞上限：最后一轮批完仍不达标 → 停，交最后被审过的 draft（防无限互怼）
+        if (round === MAX_CRITIC_ROUNDS) {
+          log('[critic-actor] max iterations reached');
+          break;
+        }
+
+        // 否则改稿：前端先收到"重置锚点"，清空答案区再接修订版
+        queue.push({ type: 'synthesizer_revising', iteration: round });
+        try {
+          // 改动点3：Markov 注入——带上一版 + 最新意见重跑。
+          draft = await streamDraft({ userQuery, findings, registry, prevDraft: draft, criticFeedback: fb.data });
+        } catch (e) {
+          // 改稿也是"增强项非闸门"：v2 综合流式失败(DeepSeek/LiteLLM 抖动) → 保留上一版已审稿 draft，
+          // 停循环、研究照常收尾（draft 未被重新赋值，仍是上一版）。
+          log(`[critic-actor] 改稿失败，回退上一版已审稿: ${String(e)}`);
+          break;
+        }
       }
 
+      // ── 改动点2：partial-failure 说明 + 引用校验 —— 只对"最终稿"做一次 ──────────
+      let answer = draft;
       // partial-failure 降级声明：有 searcher 失败时，追加含明确关键词的完整性说明（R6 验收可检出）
       if (!answer.trim()) {
         const note =

@@ -22,10 +22,15 @@ export type ResearchEvent =
       source_count: number;
       status: 'ok' | 'failed';
     }
-  | { type: 'final_answer'; delta: string }; // 综合阶段流式
+  | { type: 'final_answer'; delta: string } // 综合阶段流式
+  // —— Phase 3 · R2 critic-actor（TD §6.3）——
+  // 注：以下 shape 为 Tier2 最小版，字段可按前端渲染需要再调（你的 Tier2 决定）。
+  | { type: 'critic_feedback'; weak_claims: { claim: string; why_weak: string }[]; confidence: number; iteration: number }
+  | { type: 'synthesizer_revising'; iteration: number }; // 前端"重置锚点"：清空答案区，接下来的 final_answer 是修订版
 
-// 事件顺序约定（TD §6.2）：plan_generated 在首个 subagent_started 之前；
-// final_answer 段在所有 subagent_done 之后；done 收尾。
+// 事件顺序约定（TD §6.2 / §6.3）：plan_generated 在首个 subagent_started 之前；
+// final_answer 段在所有 subagent_done 之后；R2 起每轮 critic 后可能发 critic_feedback，
+// 不收敛则 synthesizer_revising + 新一轮 final_answer；done 收尾。
 
 // 单消费者 / 多生产者异步队列：桥接「orchestrator 主循环」与「工具 handler」两路并发产出的事件。
 export class EventQueue<T> {

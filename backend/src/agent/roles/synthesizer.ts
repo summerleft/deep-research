@@ -5,6 +5,7 @@
 import { streamComplete } from '../../llm/complete.js';
 import { llm } from '../../llm/bootstrap.js';
 import type { SourceRegistry } from '../sourceRegistry.js';
+import { type CriticOutput } from '../schemas.js';
 
 const SYSTEM_PROMPT = `你是综合撰稿人（synthesizer）。给定用户原始问题、若干子问题的调研摘要、以及一份全局来源清单，
 写一份结构化、逻辑连贯的 Markdown 研究报告（不是把各摘要简单拼接）：
@@ -13,7 +14,9 @@ const SYSTEM_PROMPT = `你是综合撰稿人（synthesizer）。给定用户原�
   绝不自行编号或引用不存在的编号；同一句可并列多个，如 [1][4]。
 - 不要在文末罗列参考资料 / Sources 列表（来源由界面统一展示）。
 - 若某子问题标注为「调研失败/缺失」，在报告中如实说明该部分未能完成，不要编造内容填补。
-- 用与用户提问相同的语言，聚焦、不冗长。`;
+- 用与用户提问相同的语言，聚焦、不冗长。
+- 若存在 critic 的反馈，请根据 critic 的反馈对上一次草稿进行修改，并给出修改后的报告，只改 critic 点名要修改的地方，其余段落原样保留，并且保留所有 [N] 引用编号不变，不要重新编号 / 不要删改未被点名处的引用。其他要求与刚刚提到的研究报告保持一致。
+`;
 
 export interface SynthFinding {
   question: string;
@@ -25,6 +28,8 @@ export interface SynthInput {
   userQuery: string;
   findings: SynthFinding[];
   registry: SourceRegistry;
+  prevDraft?: string;
+  criticFeedback?: CriticOutput;
 }
 
 export interface RunSynthesizerOpts {
@@ -58,7 +63,12 @@ ${findingsBlock}
 === 全局来源清单（引用时用方括号编号 [N]）===
 ${sourcesBlock}
 
-请综合以上材料，产出最终研究报告。`;
+${input.prevDraft ? `=== 上一次稿件 ===\n${input.prevDraft}` : ''}
+
+${input.criticFeedback ? `=== critic 的反馈 ===\n${input.criticFeedback.weak_claims.map((claim) => `- ${claim.claim}：${claim.why_weak}`).join('\n')}` : ''
+    }
+
+${input.criticFeedback ? `请根据以上反馈，对上一次稿件进行修改，并给出修改后的报告。` : '请综合以上材料，产出最终研究报告。'}`;
 
   yield* streamComplete({ system: SYSTEM_PROMPT, prompt, model, signal: opts.signal });
 }

@@ -8,6 +8,11 @@ export interface PlanSubQuestion {
   rationale: string;
 }
 
+export interface WeakClaim {
+  claim: string;
+  why_weak: string;
+}
+
 export type ResearchEvent =
   // —— Phase 1 最小集 ——
   | { type: "text"; delta: string }
@@ -25,7 +30,10 @@ export type ResearchEvent =
       source_count: number;
       status: "ok" | "failed";
     }
-  | { type: "final_answer"; delta: string };
+  | { type: "final_answer"; delta: string }
+  // —— Phase 3 · R2 critic-actor（对齐后端 events.ts）——
+  | { type: "critic_feedback"; weak_claims: WeakClaim[]; confidence: number; iteration: number }
+  | { type: "synthesizer_revising"; iteration: number };
 
 /** 普通 JSON 请求 */
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {

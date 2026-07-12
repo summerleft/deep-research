@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   AlertTriangle, ArrowRight, Bookmark, CheckCircle2, Cpu, GitBranch, History,
-  Lightbulb, Link2, Loader2, Moon, Plus, Search, Sun, XCircle,
+  Lightbulb, Link2, Loader2, Moon, Plus, Search, ShieldAlert, Sun, XCircle,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { apiStream, type PlanSubQuestion } from "@/lib/api";
+import { apiStream, type PlanSubQuestion, type WeakClaim } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 
 const EXAMPLES = [
@@ -24,6 +24,7 @@ interface SubState {
   progress: "searching" | "analyzing" | null;
   sourceCount: number;
 }
+interface Critique { iteration: number; confidence: number; weak_claims: WeakClaim[]; }
 
 export default function Home() {
   const [query, setQuery] = useState("");
@@ -32,6 +33,8 @@ export default function Home() {
   const [answer, setAnswer] = useState("");
   const [sources, setSources] = useState<Source[]>([]);
   const [subs, setSubs] = useState<SubState[]>([]);
+  const [critiques, setCritiques] = useState<Critique[]>([]);
+  const [version, setVersion] = useState(1); // 1 = 初稿；每次 synthesizer_revising +1
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -40,7 +43,7 @@ export default function Home() {
     if (!trimmed || running) return;
     setQuery(trimmed);
     setStarted(true); setRunning(true);
-    setAnswer(""); setSources([]); setSubs([]); setError(null);
+    setAnswer(""); setSources([]); setSubs([]); setCritiques([]); setVersion(1); setError(null);
     const ac = new AbortController();
     abortRef.current = ac;
     try {
@@ -67,6 +70,13 @@ export default function Home() {
           case "text":
             setAnswer((t) => t + ev.delta);
             break;
+          case "critic_feedback":
+            setCritiques((c) => [...c, { iteration: ev.iteration, confidence: ev.confidence, weak_claims: ev.weak_claims }]);
+            break;
+          case "synthesizer_revising":
+            // 重置锚点：清空答案区，接下来的 final_answer 是修订版；版本号 +1
+            setAnswer(""); setVersion((v) => v + 1);
+            break;
           case "error":
             setError(ev.message);
             break;
@@ -82,7 +92,7 @@ export default function Home() {
   function reset() {
     abortRef.current?.abort();
     setStarted(false); setRunning(false);
-    setAnswer(""); setSources([]); setSubs([]); setError(null); setQuery("");
+    setAnswer(""); setSources([]); setSubs([]); setCritiques([]); setVersion(1); setError(null); setQuery("");
   }
 
   return (
@@ -116,6 +126,7 @@ export default function Home() {
       ) : (
         <ResearchView
           query={query} answer={answer} sources={sources} subs={subs}
+          critiques={critiques} version={version}
           running={running} error={error} onReset={reset}
         />
       )}
@@ -124,8 +135,9 @@ export default function Home() {
 }
 
 /* ── 研究中 / 已完成：两栏（左 process 面板 + 右 答案）─────────────── */
-function ResearchView({ query, answer, sources, subs, running, error, onReset }: {
+function ResearchView({ query, answer, sources, subs, critiques, version, running, error, onReset }: {
   query: string; answer: string; sources: Source[]; subs: SubState[];
+  critiques: Critique[]; version: number;
   running: boolean; error: string | null; onReset: () => void;
 }) {
   const doneCount = subs.filter((s) => s.status === "done" || s.status === "failed").length;
@@ -165,6 +177,36 @@ function ResearchView({ query, answer, sources, subs, running, error, onReset }:
             </span>
           </div>
         </Section>
+
+        {/* R2 · critic-actor 可见化：草稿 → critic 挑弱点 → 修订，用户亲眼看到对抗循环 */}
+        {critiques.length > 0 && (
+          <Section icon={<ShieldAlert className="h-3.5 w-3.5" />} title="对抗审阅 (critic)">
+            <ul className="space-y-2">
+              {critiques.map((c) => (
+                <li key={c.iteration} className="rounded-lg border border-border bg-bg-elevated p-3">
+                  <div className="mb-2 flex items-center justify-between font-mono text-[11px]">
+                    <span className="text-text-2">第 {c.iteration} 轮审阅</span>
+                    <span className={c.confidence >= 0.8 ? "text-success" : "text-critic"}>
+                      confidence {c.confidence.toFixed(2)}
+                    </span>
+                  </div>
+                  {c.weak_claims.length === 0 ? (
+                    <div className="text-[12px] text-success">无实质弱点，通过 ✓</div>
+                  ) : (
+                    <ul className="space-y-1.5">
+                      {c.weak_claims.map((w, i) => (
+                        <li key={i} className="text-[12px] leading-snug">
+                          <span className="font-medium text-critic">✎ {w.claim}</span>
+                          <span className="text-text-2"> — {w.why_weak}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
       </aside>
 
       {/* 右栏：最终答案 + 引用 */}
@@ -186,6 +228,11 @@ function ResearchView({ query, answer, sources, subs, running, error, onReset }:
               <span className="inline-flex items-center gap-1.5 text-text-2">
                 <Cpu className="h-3.5 w-3.5" />DeepSeek V4
               </span>
+              {version > 1 && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-critic px-3 py-1 font-medium text-critic">
+                  <ShieldAlert className="h-3.5 w-3.5" />第 {version} 版{running ? " · 修订中…" : " · 已按审阅意见修订"}
+                </span>
+              )}
               {sources.length > 0 && (
                 <span className="inline-flex items-center gap-1.5 text-text-2">
                   <Link2 className="h-3.5 w-3.5" />{sources.length} 来源
