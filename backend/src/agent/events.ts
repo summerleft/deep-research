@@ -25,11 +25,15 @@ export type ResearchEvent =
   | { type: 'final_answer'; delta: string } // 综合阶段流式
   // —— Phase 3 · R2 critic-actor（TD §6.3）——
   // 注：以下 shape 为 Tier2 最小版，字段可按前端渲染需要再调（你的 Tier2 决定）。
+  | { type: 'critic_started'; iteration: number } // 每轮 critic 调用前发；填补「审阅中」静默 gap，前端据此显示进度
   | { type: 'critic_feedback'; weak_claims: { claim: string; why_weak: string }[]; confidence: number; iteration: number }
-  | { type: 'synthesizer_revising'; iteration: number }; // 前端"重置锚点"：清空答案区，接下来的 final_answer 是修订版
+  | { type: 'synthesizer_revising'; iteration: number } // 前端"重置锚点"：清空答案区，接下来的 final_answer 是修订版
+  // critic-actor 循环终态：面板据此定终局，避免"审阅中→无意见→凭空消失"。converged=达标收敛；
+  // max_rounds=审了但没说服撞上限；degraded=critic 崩/降级 或 改稿失败（增强项非闸门）
+  | { type: 'critic_settled'; reason: 'converged' | 'max_rounds' | 'degraded'; iteration: number; confidence?: number };
 
 // 事件顺序约定（TD §6.2 / §6.3）：plan_generated 在首个 subagent_started 之前；
-// final_answer 段在所有 subagent_done 之后；R2 起每轮 critic 后可能发 critic_feedback，
+// final_answer 段在所有 subagent_done 之后；R2 起每轮先 critic_started 再 critic_feedback，
 // 不收敛则 synthesizer_revising + 新一轮 final_answer；done 收尾。
 
 // 单消费者 / 多生产者异步队列：桥接「orchestrator 主循环」与「工具 handler」两路并发产出的事件。

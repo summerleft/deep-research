@@ -35,6 +35,8 @@ export interface SynthInput {
 export interface RunSynthesizerOpts {
   model?: string;
   signal?: AbortSignal;
+  log?: (m: string) => void;
+  maxAttempts?: number; // 流式有界重试次数（默认 2 = 原始 + 1 重试）
 }
 
 // 流式产出最终答案文本（orchestrator 逐段转成 final_answer 事件）。
@@ -70,5 +72,21 @@ ${input.criticFeedback ? `=== critic 的反馈 ===\n${input.criticFeedback.weak_
 
 ${input.criticFeedback ? `请根据以上反馈，对上一次稿件进行修改，并给出修改后的报告。` : '请综合以上材料，产出最终研究报告。'}`;
 
-  yield* streamComplete({ system: SYSTEM_PROMPT, prompt, model, signal: opts.signal });
+  // 有界重试：DeepSeek/SDK 偶发 "Reached maximum number of turns (1)"（thinking/text 被拆成两条 turn），
+  // 恰在吐第一个字前抛出 → 可安全重跑。流式幂等约束：一旦已 yield 过 delta 就不能重来（流出的字收不回）。
+  const maxAttempts = opts.maxAttempts ?? 2; // 原始 + 1 重试
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    let emitted = false;
+    try {
+      for await (const delta of streamComplete({ system: SYSTEM_PROMPT, prompt, model, signal: opts.signal })) {
+        emitted = true;
+        yield delta;
+      }
+      return; // 本次流式正常收尾
+    } catch (e) {
+      // 已吐字（不可重来）或次数用尽 → 抛给上层按「增强项非闸门」降级
+      if (emitted || attempt === maxAttempts) throw e;
+      opts.log?.(`[retry] synthesizer 流式第 ${attempt}/${maxAttempts} 次失败，重试（未吐字、可安全重来）: ${String(e)}`);
+    }
+  }
 }

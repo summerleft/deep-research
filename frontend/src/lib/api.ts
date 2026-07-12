@@ -32,8 +32,10 @@ export type ResearchEvent =
     }
   | { type: "final_answer"; delta: string }
   // —— Phase 3 · R2 critic-actor（对齐后端 events.ts）——
+  | { type: "critic_started"; iteration: number }
   | { type: "critic_feedback"; weak_claims: WeakClaim[]; confidence: number; iteration: number }
-  | { type: "synthesizer_revising"; iteration: number };
+  | { type: "synthesizer_revising"; iteration: number }
+  | { type: "critic_settled"; reason: "converged" | "max_rounds" | "degraded"; iteration: number; confidence?: number };
 
 /** 普通 JSON 请求 */
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {

@@ -130,7 +130,7 @@ export async function* runResearch(
       // v1 与每次改稿都走它；累加出的完整 draft 即喂给 critic 的输入。
       const streamDraft = async (synthInput: SynthInput): Promise<string> => {
         let d = '';
-        for await (const delta of runSynthesizer(synthInput, { model, signal })) {
+        for await (const delta of runSynthesizer(synthInput, { model, signal, log })) {
           d += delta;
           queue.push({ type: 'final_answer', delta });
         }
@@ -151,6 +151,8 @@ export async function* runResearch(
       // 改动点2核心：critic-actor 循环。交"最后被 critic 审过的稿"；Markov 只带最新 draft + 最新意见。
       for (let round = 1; round <= MAX_CRITIC_ROUNDS; round++) {
         // critic 审的是"纯 draft"（此刻还没追加 partial-failure 说明 / 引用校验）
+        // 先发 critic_started：填补"审阅中"静默 gap（runCritic 是纯 await，中途不产事件），前端据此显示进度
+        queue.push({ type: 'critic_started', iteration: round });
         const cst0 = Date.now();
         const fb = await runCritic(
           { userQuery, draftAnswer: draft, registry },
@@ -168,7 +170,11 @@ export async function* runResearch(
         });
 
         // 降级：critic 崩/超时 → 停循环，交当前 draft，研究不因此挂（增强项非闸门）
-        if (!fb.success || !fb.data) break;
+        if (!fb.success || !fb.data) {
+          log(`[degrade] critic 审阅失败(重试耗尽)，采用当前未审稿: ${fb.error ?? 'unknown'}`);
+          queue.push({ type: 'critic_settled', reason: 'degraded', iteration: round });
+          break;
+        }
 
         // critique 可见化：前端渲染成「审阅意见」块
         queue.push({
@@ -179,10 +185,14 @@ export async function* runResearch(
         });
 
         // 收敛：达标 → 交当前（已审）draft
-        if (fb.data.confidence >= CONVERGENCE_THRESHOLD) break;
+        if (fb.data.confidence >= CONVERGENCE_THRESHOLD) {
+          queue.push({ type: 'critic_settled', reason: 'converged', iteration: round, confidence: fb.data.confidence });
+          break;
+        }
         // 撞上限：最后一轮批完仍不达标 → 停，交最后被审过的 draft（防无限互怼）
         if (round === MAX_CRITIC_ROUNDS) {
           log('[critic-actor] max iterations reached');
+          queue.push({ type: 'critic_settled', reason: 'max_rounds', iteration: round, confidence: fb.data.confidence });
           break;
         }
 
@@ -194,7 +204,8 @@ export async function* runResearch(
         } catch (e) {
           // 改稿也是"增强项非闸门"：v2 综合流式失败(DeepSeek/LiteLLM 抖动) → 保留上一版已审稿 draft，
           // 停循环、研究照常收尾（draft 未被重新赋值，仍是上一版）。
-          log(`[critic-actor] 改稿失败，回退上一版已审稿: ${String(e)}`);
+          log(`[degrade] 改稿失败(重试耗尽)，回退上一版已审稿: ${String(e)}`);
+          queue.push({ type: 'critic_settled', reason: 'degraded', iteration: round });
           break;
         }
       }
@@ -203,11 +214,13 @@ export async function* runResearch(
       let answer = draft;
       // partial-failure 降级声明：有 searcher 失败时，追加含明确关键词的完整性说明（R6 验收可检出）
       if (!answer.trim()) {
+        log('[fallback] 综合稿为空 → 输出"研究未完成"说明');
         const note =
           '本次研究未完成：全部子问题调研失败，无法获取足够来源，未能生成有效综合结果，请稍后重试。';
         answer = note;
         queue.push({ type: 'final_answer', delta: note });
       } else if (failCount > 0) {
+        log(`[degrade] partial：${failCount}/${findings.length} 子问题失败，输出 partial 结果`);
         const note = `\n\n> ⚠️ 完整性说明：本次有 ${failCount}/${findings.length} 个子问题调研未完成（无法获取足够来源），以上为 partial 结果，可能不完整。`;
         answer += note;
         queue.push({ type: 'final_answer', delta: note });
