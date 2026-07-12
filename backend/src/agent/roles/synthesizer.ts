@@ -72,9 +72,10 @@ ${input.criticFeedback ? `=== critic 的反馈 ===\n${input.criticFeedback.weak_
 
 ${input.criticFeedback ? `请根据以上反馈，对上一次稿件进行修改，并给出修改后的报告。` : '请综合以上材料，产出最终研究报告。'}`;
 
-  // 有界重试：DeepSeek/SDK 偶发 "Reached maximum number of turns (1)"（thinking/text 被拆成两条 turn），
-  // 恰在吐第一个字前抛出 → 可安全重跑。流式幂等约束：一旦已 yield 过 delta 就不能重来（流出的字收不回）。
-  const maxAttempts = opts.maxAttempts ?? 2; // 原始 + 1 重试
+  // 有界重试：claude 二进制过 LiteLLM 代理时偶发把 stop_reason 解析成 null → agent loop 判"这轮没说完"→ 想续写
+  // → 撞 maxTurns:1 → "Reached maximum number of turns"（间歇，claude-code#16785，上游 not-planned）。重试可救回。
+  // 流式幂等约束：只有"本次还没 yield 过 delta"时才能重来（已流出的字收不回）—— emitted 守卫就管这个。
+  const maxAttempts = opts.maxAttempts ?? 3; // 原始 + 2 重试（对齐 critic 的 parseWithRetry 默认，压间歇 stop_reason=null 命中率）
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     let emitted = false;
     try {
