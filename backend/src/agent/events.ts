@@ -30,7 +30,10 @@ export type ResearchEvent =
   | { type: 'synthesizer_revising'; iteration: number } // 前端"重置锚点"：清空答案区，接下来的 final_answer 是修订版
   // critic-actor 循环终态：面板据此定终局，避免"审阅中→无意见→凭空消失"。converged=达标收敛；
   // max_rounds=审了但没说服撞上限；degraded=critic 崩/降级 或 改稿失败（增强项非闸门）
-  | { type: 'critic_settled'; reason: 'converged' | 'max_rounds' | 'degraded'; iteration: number; confidence?: number };
+  | { type: 'critic_settled'; reason: 'converged' | 'max_rounds' | 'degraded'; iteration: number; confidence?: number }
+  // R4 · cost 实时回流：LiteLLM callback 完成一次调用后，经 costBus 按 session 路由进来。
+  // 前端累加展示（累计 cost 精确到 0.001 USD / 累计 tokens / 各 role 耗时分布）。滞后于调用开始（callback 是调用完成后才发）。
+  | { type: 'cost_update'; agent_role: string; input_tokens: number; output_tokens: number; cost_usd: number; latency_ms: number | null };
 
 // 事件顺序约定（TD §6.2 / §6.3）：plan_generated 在首个 subagent_started 之前；
 // final_answer 段在所有 subagent_done 之后；R2 起每轮先 critic_started 再 critic_feedback，

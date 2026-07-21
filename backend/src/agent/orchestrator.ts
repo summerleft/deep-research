@@ -14,6 +14,7 @@ import { runCritic } from './roles/critic.js';
 import { SourceRegistry, type RegisteredSource } from './sourceRegistry.js';
 import { EventQueue, type ResearchEvent } from './events.js';
 import { mapWithConcurrency } from './concurrency.js';
+import { registerStream, unregisterStream } from './costBus.js';
 import { randomUUID } from 'node:crypto';
 
 // R2 · critic-actor 收敛：confidence 达标 或 迭代满上限，任一即停（防无限互怼烧钱）。后续可挪到 env。
@@ -51,6 +52,8 @@ export async function* runResearch(
   const emitSource = (s: RegisteredSource): void =>
     queue.push({ type: 'source', id: s.id, url: s.url, title: s.title });
   const sessionId = randomUUID();
+  // R4 · 注册活跃流：webhook 收到该 session 的 cost 时，据此把 cost_update 路由进这条 queue。
+  registerStream(sessionId, queue);
 
   const driver = (async (): Promise<void> => {
     const t0 = Date.now();
@@ -252,6 +255,8 @@ export async function* runResearch(
         suggested_action: '稍后重试；确认 LiteLLM 容器健康、DeepSeek key 有效、网络可用。',
       });
     } finally {
+      // 先注销再关流：研究结束后到达的迟到 cost callback 直接丢弃（cost 已落库，实时展示非闸门）。
+      unregisterStream(sessionId);
       queue.close();
     }
   })();

@@ -2,11 +2,12 @@ import { Cpu, GitBranch, Plus } from "lucide-react";
 import { Section } from "@/components/primitives";
 import { PlanSection } from "@/components/research/PlanSection";
 import { CriticPanel } from "@/components/research/CriticPanel";
-import type { SubState, Critique, CriticSettled } from "@/lib/ui-types";
+import { CostPanel } from "@/components/research/CostPanel";
+import type { SubState, Critique, CriticSettled, CostState } from "@/lib/ui-types";
 
-export function ProcessPanel({ subs, critiques, reviewing, settled, answer, running, onReset }: {
+export function ProcessPanel({ subs, critiques, reviewing, settled, cost, answer, running, onReset }: {
   subs: SubState[]; critiques: Critique[]; reviewing: boolean; settled: CriticSettled | null;
-  answer: string; running: boolean; onReset: () => void;
+  cost: CostState; answer: string; running: boolean; onReset: () => void;
 }) {
   return (
     <aside className="w-full shrink-0 overflow-y-auto border-b border-border bg-[var(--pane-left-bg)] p-5 md:w-[380px] md:border-b-0 md:border-r">
@@ -21,6 +22,7 @@ export function ProcessPanel({ subs, critiques, reviewing, settled, answer, runn
       <PlanSection subs={subs} running={running} />
       <SynthSection subs={subs} answer={answer} running={running} />
       <CriticPanel critiques={critiques} reviewing={reviewing} settled={settled} />
+      <CostPanel cost={cost} />
     </aside>
   );
 }

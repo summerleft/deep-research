@@ -6,6 +6,7 @@
 // ⚠️ payload 是 List[StandardLoggingPayload]（数组，可能一次多条），需遍历。
 import { Hono } from 'hono';
 import { recordLlmCall } from '../db/client.js';
+import { publishCost } from '../agent/costBus.js';
 
 export const costCallback = new Hono();
 
@@ -38,15 +39,15 @@ costCallback.post('/internal/cost-callback', async (c) => {
       console.warn('[cost] callback 条目缺 session_id，跳过');
       continue;
     }
-    recordLlmCall({
-      sessionId,
-      agentRole: meta?.agent_role ?? 'unknown',
-      model: p.model ?? 'unknown',
-      inputTokens: p.prompt_tokens ?? 0,
-      outputTokens: p.completion_tokens ?? 0,
-      costUsd: p.response_cost ?? 0,
-      latencyMs: typeof p.response_time === 'number' ? Math.round(p.response_time * 1000) : null,
-    });
+    const agentRole = meta?.agent_role ?? 'unknown';
+    const inputTokens = p.prompt_tokens ?? 0;
+    const outputTokens = p.completion_tokens ?? 0;
+    const costUsd = p.response_cost ?? 0;
+    const latencyMs = typeof p.response_time === 'number' ? Math.round(p.response_time * 1000) : null;
+
+    recordLlmCall({ sessionId, agentRole, model: p.model ?? 'unknown', inputTokens, outputTokens, costUsd, latencyMs });
+    // R4 · 同一条 cost 也实时推给正在跑的那条 SSE 流（找不到活跃流则静默丢，cost 已落库）。
+    publishCost(sessionId, { type: 'cost_update', agent_role: agentRole, input_tokens: inputTokens, output_tokens: outputTokens, cost_usd: costUsd, latency_ms: latencyMs });
     written++;
   }
 

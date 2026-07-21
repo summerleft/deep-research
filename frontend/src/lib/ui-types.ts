@@ -27,3 +27,20 @@ export interface CriticSettled {
   reason: "converged" | "max_rounds" | "degraded";
   confidence?: number;
 }
+
+// R4 · cost 聚合：逐条 cost_update 累加成总计 + 各 role 分布（前端实时展示）。
+export interface RoleCost {
+  calls: number;
+  inputTokens: number;
+  outputTokens: number;
+  costUsd: number;
+  latencyMs: number; // 该 role 累计耗时
+}
+export interface CostState {
+  totalCostUsd: number;
+  totalInputTokens: number;
+  totalOutputTokens: number;
+  totalCalls: number;
+  byRole: Record<string, RoleCost>; // agent_role → 聚合
+}
+
