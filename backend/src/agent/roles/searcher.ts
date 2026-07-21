@@ -7,6 +7,7 @@ import { query, createSdkMcpServer } from '@anthropic-ai/claude-agent-sdk';
 import { llm } from '../../llm/bootstrap.js';
 import { makeWebSearchTool } from '../tools/webSearch.js';
 import type { SourceRegistry, RegisteredSource } from '../sourceRegistry.js';
+import { billingEnv } from '../../llm/billing.js';
 
 const SYSTEM_PROMPT = `你是检索型研究员（searcher）。围绕给定的【子问题】：
 1. 调用 web_search 获取来源（最多 2 次），拿到足够信息就停止搜索、立即撰写摘要。
@@ -34,6 +35,7 @@ export interface RunSearcherOpts {
   onProgress?: (status: 'searching' | 'analyzing') => void;
   /** 测试注入：强制本 searcher 抛错（partial-failure 验收用）。 */
   forceFail?: boolean;
+  sessionId?: string; // R3 · 计费归组 id（agentRole 本地填 'searcher'）
 }
 
 export async function runSearcher(
@@ -63,6 +65,7 @@ export async function runSearcher(
       mcpServers: { search: server },
       allowedTools: ['mcp__search__web_search'],
       maxTurns: MAX_TURNS,
+      env: billingEnv(opts.sessionId ? { sessionId: opts.sessionId, agentRole: 'searcher' } : undefined),
     },
   });
 

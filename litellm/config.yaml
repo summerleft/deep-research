@@ -16,6 +16,13 @@ model_list:
       model: anthropic/claude-opus-4-8
       api_key: os.environ/ANTHROPIC_API_KEY
 
+litellm_settings:
+  # R3 · cost tracking：每次调用成功后，把 StandardLoggingPayload POST 到我们后端 webhook。
+  # 端点由 env GENERIC_LOGGER_ENDPOINT 指定（docker-compose 里设）。payload 是 List[StandardLoggingPayload]：
+  #   response_cost / prompt_tokens / completion_tokens / model / response_time（均顶层），
+  #   我们经 x-litellm-spend-logs-metadata 注入的字段落在 metadata.spend_logs_metadata.*。
+  success_callback: ["generic_api"]
+
 general_settings:
   # backend 以此 key 鉴权到代理（≠ 真实 provider key）。
   master_key: os.environ/LITELLM_MASTER_KEY

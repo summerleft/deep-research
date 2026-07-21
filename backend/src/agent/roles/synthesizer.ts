@@ -37,6 +37,7 @@ export interface RunSynthesizerOpts {
   signal?: AbortSignal;
   log?: (m: string) => void;
   maxAttempts?: number; // 流式有界重试次数（默认 2 = 原始 + 1 重试）
+  sessionId?: string; // R3 · 计费归组 id，往下传给 streamComplete 的 meta（agentRole 本地填 'synthesizer'）
 }
 
 // 流式产出最终答案文本（orchestrator 逐段转成 final_answer 事件）。
@@ -79,7 +80,13 @@ ${input.criticFeedback ? `请根据以上反馈，对上一次稿件进行修改
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     let emitted = false;
     try {
-      for await (const delta of streamComplete({ system: SYSTEM_PROMPT, prompt, model, signal: opts.signal })) {
+      for await (const delta of streamComplete({
+        system: SYSTEM_PROMPT,
+        prompt,
+        model,
+        signal: opts.signal,
+        meta: opts.sessionId ? { sessionId: opts.sessionId, agentRole: 'synthesizer' } : undefined,
+      })) {
         emitted = true;
         yield delta;
       }

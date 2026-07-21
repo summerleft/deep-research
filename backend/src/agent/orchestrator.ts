@@ -14,6 +14,7 @@ import { runCritic } from './roles/critic.js';
 import { SourceRegistry, type RegisteredSource } from './sourceRegistry.js';
 import { EventQueue, type ResearchEvent } from './events.js';
 import { mapWithConcurrency } from './concurrency.js';
+import { randomUUID } from 'node:crypto';
 
 // R2 · critic-actor 收敛：confidence 达标 或 迭代满上限，任一即停（防无限互怼烧钱）。后续可挪到 env。
 const MAX_CRITIC_ROUNDS = 2;
@@ -49,13 +50,14 @@ export async function* runResearch(
   const log = (m: string): void => console.log(m);
   const emitSource = (s: RegisteredSource): void =>
     queue.push({ type: 'source', id: s.id, url: s.url, title: s.title });
+  const sessionId = randomUUID();
 
   const driver = (async (): Promise<void> => {
     const t0 = Date.now();
     try {
       // ── 1) Planner：拆解为 2-4 子问题（严校验 + 有界重试）────────────────
       logLlmCall({ agent: 'planner', model, base: llm.baseUrl, status: 'start' });
-      const plan = await runPlanner(userQuery, { model, log, signal });
+      const plan = await runPlanner(userQuery, { model, log, signal, sessionId });
       if (!plan.success || !plan.data) {
         logLlmCall({ agent: 'planner', model, base: llm.baseUrl, status: 'error', note: plan.error });
         queue.push({
@@ -94,6 +96,7 @@ export async function* runResearch(
             signal,
             forceFail: forceFailIndex === i,
             onProgress: (status) => queue.push({ type: 'subagent_progress', sub_question_id: sq.id, status }),
+            sessionId,
           });
 
           logLlmCall({
@@ -130,7 +133,7 @@ export async function* runResearch(
       // v1 与每次改稿都走它；累加出的完整 draft 即喂给 critic 的输入。
       const streamDraft = async (synthInput: SynthInput): Promise<string> => {
         let d = '';
-        for await (const delta of runSynthesizer(synthInput, { model, signal, log })) {
+        for await (const delta of runSynthesizer(synthInput, { model, signal, log, sessionId })) {
           d += delta;
           queue.push({ type: 'final_answer', delta });
         }
@@ -156,7 +159,7 @@ export async function* runResearch(
         const cst0 = Date.now();
         const fb = await runCritic(
           { userQuery, draftAnswer: draft, registry },
-          { model, signal, log, call: opts.criticCall },
+          { model, signal, log, call: opts.criticCall, sessionId },
         );
         logLlmCall({
           agent: 'critic',

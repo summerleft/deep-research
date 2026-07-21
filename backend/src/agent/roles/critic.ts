@@ -44,6 +44,7 @@ export interface RunCriticOpts {
     /** 测试注入：覆盖真实 LLM 调用。R7 用它确定性地喂低 confidence，验 R2 收敛/降级，不真烧 token。 */
     call?: (attempt: number, feedback: string | null) => Promise<string>;
     maxAttempts?: number;
+    sessionId?: string; // R3 · 计费归组 id（agentRole 本地填 'critic'）
 }
 
 export async function runCritic(input: CriticInput, opts: RunCriticOpts = {}): Promise<CriticResult> {
@@ -69,7 +70,13 @@ ${sourcesBlock}
     const call =
         opts.call ??
         ((_attempt: number, feedback: string | null): Promise<string> =>
-            complete({ system: SYSTEM_PROMPT, prompt: buildPrompt(feedback), model, signal: opts.signal }));
+            complete({
+                system: SYSTEM_PROMPT,
+                prompt: buildPrompt(feedback),
+                model,
+                signal: opts.signal,
+                meta: opts.sessionId ? { sessionId: opts.sessionId, agentRole: 'critic' } : undefined,
+            }));
 
     return parseWithRetry({
         schema: CriticOutputSchema,

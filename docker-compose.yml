@@ -39,12 +39,20 @@ services:
       # config.yaml 是 R3（Tier 1）交付物——必须先存在文件，否则 docker 会把它当目录挂载
       - ./litellm/config.yaml:/app/config.yaml:ro
     command: ["--config", "/app/config.yaml", "--port", "4000"]
+    depends_on:
+      postgres:
+        condition: service_healthy
     environment:
       # 网关密钥：backend 以此鉴权到 LiteLLM（不是真实 provider key）
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-sk-litellm-dev-local}
       # 上游真实 key，供 config.yaml 的 os.environ/* 引用
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # R3 · cost tracking：接 postgres → LiteLLM 首启自动建 spend 表并逐调用落 cost/tokens/metadata。
+      # 主机名 = compose 服务名 postgres（容器内 DNS，走 5432 容器端口，与宿主机映射的 POSTGRES_PORT 无关）。
+      DATABASE_URL: postgresql://${POSTGRES_USER:-deepresearch}:${POSTGRES_PASSWORD:-deepresearch}@postgres:5432/${POSTGRES_DB:-deepresearch}
+      # R3 · generic_api callback 的目标端点（LiteLLM 读此 env）。host.docker.internal = 从容器回打宿主机 backend。
+      GENERIC_LOGGER_ENDPOINT: ${GENERIC_LOGGER_ENDPOINT:-http://host.docker.internal:3001/internal/cost-callback}
     healthcheck:
       test:
         - CMD-SHELL

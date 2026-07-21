@@ -1,5 +1,6 @@
 // 单次 / 流式 LLM 完成的薄封装（走 Agent SDK query() → LiteLLM）。
 // ⚠️ 依赖 bootstrap 已先于 SDK import（设 ANTHROPIC_BASE_URL/API_KEY）。
+import { billingEnv, BillingMeta } from './billing.js';
 import { llm } from './bootstrap.js';
 import { query } from '@anthropic-ai/claude-agent-sdk';
 
@@ -10,6 +11,7 @@ export interface CompleteOpts {
   maxTurns?: number;
   signal?: AbortSignal;
   timeoutMs?: number; // 单次 LLM 调用硬超时（防 runaway：如上游鉴权失败时 SDK/LiteLLM 退避重试导致的挂起）
+  meta?: BillingMeta
 }
 
 const DEFAULT_TIMEOUT_MS = 60_000;
@@ -33,6 +35,7 @@ export async function complete(opts: CompleteOpts): Promise<string> {
       model: opts.model ?? llm.model,
       systemPrompt: opts.system,
       maxTurns: opts.maxTurns ?? 1,
+      env: billingEnv(opts.meta)
     },
   });
   const timer = setTimeout(() => safeInterrupt(q), opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
@@ -66,6 +69,7 @@ export async function* streamComplete(opts: CompleteOpts): AsyncGenerator<string
       systemPrompt: opts.system,
       maxTurns: opts.maxTurns ?? 1,
       includePartialMessages: true,
+      env: billingEnv(opts.meta)
     },
   });
   const timer = setTimeout(() => safeInterrupt(q), opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
