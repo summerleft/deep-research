@@ -37,6 +37,12 @@
 - **注入收口**：抽一个计费 helper（如 `billingEnv({session_id, agent_role})` → 返回带 `ANTHROPIC_CUSTOM_HEADERS` 的 env）→ **complete / streamComplete / searcher 的裸 query() 三处都调**（searcher 绕过 complete，漏了它就漏掉「占大头」的成本）。
 
 **落地顺序**：①留痕(本段) → ②schema+session_id 贯穿(用户主导) → ③glue(docker 接 pg / callback / webhook / Drizzle 建表, agent 铺) → ④接线验证(跑一条→LiteLLM 带 session_id 落 spend→callback→llm_calls 有行字段不空)。
+
+**④验证踩坑（fix 已落，重要 finding）**：
+- 🐛 **LiteLLM 会 DROP 我们的表**：一开始让 LiteLLM 的 DATABASE_URL 指向 app 的 `deepresearch` 库（同 public schema）。LiteLLM 用 Prisma 管迁移，首启见「schema 非空」(P3005) → baseline diff 把「现有 DB」和它自己 schema.prisma 对账 → **`llm_calls` 不在它 schema 里 → 当多余表 DROP 掉**。教训：**别和「自带迁移、会 reconcile schema」的工具共用 schema**。修：给 LiteLLM **独立 `litellm` 库**（需先 `CREATE DATABASE litellm`；docker-compose DATABASE_URL 末尾库名改 litellm）。各管各迁移，零冲突。
+- 慢启动：LiteLLM 首启跑 ~127 个 Prisma 迁移；共用 schema 时因 baseline 每个单独 resolve 更慢（~6min）。独立空库更快。
+- callback 字符串 `generic_api` 经 1.90.0 验证：启动日志 `Initialized Success Callbacks - ['generic_api']` ✅。
+- `host.docker.internal:3001` 从 litellm 容器可回连宿主机 backend ✅（容器无 curl，用 python urllib 测）。
 - 端到端实测通：前端 → `POST /api/research`(SSE) → **代码化 orchestrator(main agent)** → planner 拆 2-4 子问题 → N 个 searcher（隔离 `query()`+web_search，**并行 dispatch，并发上限 `SEARCHER_CONCURRENCY` 默认 3**）→ synthesizer 流式综合 → 数字 `[N]` 引用。
 - **并行 stretch goal 已做**（`agent/concurrency.ts::mapWithConcurrency` worker-pool，保序回收）：实测「首个 subagent_done 前 3 个 subagent_started」=真并行；事件顺序契约 + citation-link 全保持；前端多个子任务同时转圈（无需改前端）。
 - 关键实测：`plan_generated=1`、`subagent_started==subagent_done==子问题数`、顺序✓、`citation-link maxN≤来源数`、partial-failure HTTP 200 + 降级声明、retry-on-bad-json success:true。
