@@ -5,9 +5,10 @@ import { AnswerHeader } from "@/components/research/AnswerHeader";
 import { SectionTitle } from "@/components/primitives";
 import type { Source } from "@/lib/ui-types";
 
-export function AnswerPanel({ query, answer, sources, version, revising, running, error }: {
+export function AnswerPanel({ query, answer, sources, version, revising, note, running, error }: {
   query: string; answer: string; sources: Source[];
-  version: number; revising: boolean; running: boolean; error: string | null;
+  version: number; revising: boolean; note: { level: "partial" | "failed"; text: string } | null;
+  running: boolean; error: string | null;
 }) {
   return (
     <main className="min-w-0 flex-1 overflow-y-auto px-6 py-8 md:px-10">
@@ -15,9 +16,23 @@ export function AnswerPanel({ query, answer, sources, version, revising, running
         <AnswerHeader query={query} sources={sources} version={version} running={running} error={error} />
         {error && <ErrorNote message={error} />}
         <AnswerBody answer={answer} revising={revising} running={running} error={error} />
+        {note && <CompletenessNote note={note} />}
         <SourceList sources={sources} />
       </div>
     </main>
+  );
+}
+
+// 完整性批注：独立于正文的系统提示块（partial=黄 / failed=红）。语义上不属于综合稿，故单独渲染。
+function CompletenessNote({ note }: { note: { level: "partial" | "failed"; text: string } }) {
+  const cls = note.level === "failed"
+    ? "border-running bg-[rgba(191,135,0,0.08)] text-running"
+    : "border-running bg-[rgba(191,135,0,0.06)] text-text-1";
+  return (
+    <div className={`mt-6 flex items-start gap-2 rounded-lg border p-3 text-sm ${cls}`}>
+      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-running" />
+      <div><b>完整性说明：</b>{note.text}</div>
+    </div>
   );
 }
 

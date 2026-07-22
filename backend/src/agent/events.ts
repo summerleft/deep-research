@@ -33,7 +33,10 @@ export type ResearchEvent =
   | { type: 'critic_settled'; reason: 'converged' | 'max_rounds' | 'degraded'; iteration: number; confidence?: number }
   // R4 · cost 实时回流：LiteLLM callback 完成一次调用后，经 costBus 按 session 路由进来。
   // 前端累加展示（累计 cost 精确到 0.001 USD / 累计 tokens / 各 role 耗时分布）。滞后于调用开始（callback 是调用完成后才发）。
-  | { type: 'cost_update'; agent_role: string; input_tokens: number; output_tokens: number; cost_usd: number; latency_ms: number | null };
+  | { type: 'cost_update'; agent_role: string; input_tokens: number; output_tokens: number; cost_usd: number; latency_ms: number | null }
+  // partial/全失败的「系统批注」——语义 ≠ 综合稿正文，故独立成事件（不复用 final_answer，避免被前端当草稿 delta 处理）。
+  // level: partial=部分子问题失败仍有正文；failed=全部失败无有效正文。前端渲染成正文外的独立提示块。
+  | { type: 'completeness_note'; level: 'partial' | 'failed'; text: string };
 
 // 事件顺序约定（TD §6.2 / §6.3）：plan_generated 在首个 subagent_started 之前；
 // final_answer 段在所有 subagent_done 之后；R2 起每轮先 critic_started 再 critic_feedback，

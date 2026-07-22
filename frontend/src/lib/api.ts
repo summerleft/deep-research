@@ -37,7 +37,9 @@ export type ResearchEvent =
   | { type: "synthesizer_revising"; iteration: number }
   | { type: "critic_settled"; reason: "converged" | "max_rounds" | "degraded"; iteration: number; confidence?: number }
   // R4 · cost 实时回流（后端 costBus → SSE）
-  | { type: "cost_update"; agent_role: string; input_tokens: number; output_tokens: number; cost_usd: number; latency_ms: number | null };
+  | { type: "cost_update"; agent_role: string; input_tokens: number; output_tokens: number; cost_usd: number; latency_ms: number | null }
+  // 完整性批注（partial/全失败）——独立于正文渲染
+  | { type: "completeness_note"; level: "partial" | "failed"; text: string };
 
 /** 普通 JSON 请求 */
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {

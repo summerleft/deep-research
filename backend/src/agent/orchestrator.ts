@@ -216,22 +216,31 @@ export async function* runResearch(
         }
       }
 
-      // ── 改动点2：partial-failure 说明 + 引用校验 —— 只对"最终稿"做一次 ──────────
+      // ── 改动点2：完整性批注 + 引用校验 —— 只对"最终稿"做一次 ──────────
+      // 批注是「系统元信息」而非综合稿正文，故走独立事件 completeness_note（不再复用 final_answer 追加进正文流），
+      // 前端在正文外单独渲染，天然免疫「被当草稿 delta 误处理」。
       let answer = draft;
-      // partial-failure 降级声明：有 searcher 失败时，追加含明确关键词的完整性说明（R6 验收可检出）
       if (!answer.trim()) {
-        log('[fallback] 综合稿为空 → 输出"研究未完成"说明');
-        const note =
-          '本次研究未完成：全部子问题调研失败，无法获取足够来源，未能生成有效综合结果，请稍后重试。';
-        answer = note;
-        queue.push({ type: 'final_answer', delta: note });
+        // 全失败：正文本身为空。给正文一段兜底文案（前端不白屏），批注单独发。
+        log('[fallback] 综合稿为空 → 输出"研究未完成"兜底正文 + failed 批注');
+        answer = '未能生成有效研究结果。所有子问题调研均未获取到足够来源，请稍后重试或换一个提法。';
+        queue.push({ type: 'final_answer', delta: answer });
+        queue.push({
+          type: 'completeness_note',
+          level: 'failed',
+          text: '本次研究未完成：全部子问题调研失败，无法获取足够来源。',
+        });
       } else if (failCount > 0) {
+        // partial：正文（draft）保持原样，仅补一条独立批注。不再 answer += note。
         log(`[degrade] partial：${failCount}/${findings.length} 子问题失败，输出 partial 结果`);
-        const note = `\n\n> ⚠️ 完整性说明：本次有 ${failCount}/${findings.length} 个子问题调研未完成（无法获取足够来源），以上为 partial 结果，可能不完整。`;
-        answer += note;
-        queue.push({ type: 'final_answer', delta: note });
+        queue.push({
+          type: 'completeness_note',
+          level: 'partial',
+          text: `本次有 ${failCount}/${findings.length} 个子问题调研未完成（无法获取足够来源），以上为 partial 结果，可能不完整。`,
+        });
       }
 
+      // 引用校验只针对正文 answer（批注不含 [N] 引用，本就不该进校验范围）。
       const { valid, hallucinated } = registry.validateCitations(answer);
       if (hallucinated.length > 0) {
         console.warn(
