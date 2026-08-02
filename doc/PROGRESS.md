@@ -1,16 +1,20 @@
 # DeepResearch · 进度（live status）
 
 > 给**新会话 / 新 agent 快速接续**用。详细愿景/规格仍看 `PROJECT.md` / `PRD.html` / `TD.html`。
-> 最近更新：2026-07-19（Phase 3 进行中：R1/R2 已合并逻辑完成，R3 cost tracking 调研定稿、待动手）。
+> 最近更新：2026-08-02（**Phase 3 全部完成**，已 merge `main`；下一步 Phase 4）。
 
-## 当前状态（Phase 3 进行中，分支 `phase-3-engineering-soul`，已推 origin）
+## 当前状态（Phase 3 完成，已 merge `main`）
 - ✅ **Phase 2 已 merge `main`**（`6795e9c`）。
-- ✅ **P3 · R1 Critic sub-agent**（`4e57285`）：对抗质疑 synthesizer 稿，挑 ≤3 弱点 + confidence 标量。
-- ✅ **P3 · R2 critic-actor 循环**（`2ba7488`）：草稿→质疑→改稿；收敛双条件（confidence≥0.8 **或** 2 轮，任一即停，防无限互怼）；Markov 注入（每轮只带最新 draft+最新意见，critic 每轮复审全文=回归保护）；改稿「增强项非闸门」失败降级。
-- ✅ **P3 bugfix + 前端重构**（`0996ebb`）：critic 可视化三态终局（converged/max_rounds/degraded，面板进过审阅永不消失）+ 后端防崩（safeInterrupt）+ page.tsx 422 行拆成 13 个 ≤100 行文件（事件→状态纯 reducer，消 stale-closure）。
-- ✅ **改稿重试 2→3**（`f570765`）对齐 critic。
-- 🔬 **R3 cost tracking = 调研定稿、代码未动**（下面「R3 调研定稿」段是接续关键）。
-- 🔜 **下一步：R3 落地**（docker 接 postgres + LiteLLM callback + webhook + Drizzle `llm_calls` 表）。
+- ✅ **Phase 3「工程灵魂」全部完成并 merge `main`**（分支 `phase-3-engineering-soul`）：
+  - **R1 critic**（`4e57285`）：对抗质疑，挑 ≤3 弱点 + confidence。
+  - **R2 critic-actor 循环**（`2ba7488`）：草稿→质疑→改稿；收敛双条件（confidence≥0.8 **或** 2 轮）；Markov 注入（每轮只带最新 draft+意见，critic 每轮复审全文=回归保护）；改稿「增强项非闸门」失败降级。
+  - **R3 cost tracking**（`c074662`/`8761f8a`）：session_id 经请求头 `x-litellm-spend-logs-metadata` 跨进程归因 → LiteLLM `generic_api` callback → 后端 webhook → 自己的 `llm_calls` 表。cost 用 LiteLLM 值（SDK `total_cost_usd` 是 Claude 价、弃用）。**LiteLLM 用独立 `litellm` 库**（共用 schema 会被 Prisma reconcile 时 DROP 掉我们的表）。
+  - **R4 cost 实时可视化**（`77d5af5`）：`agent/costBus.ts` 迷你 pub/sub（Map<sessionId,EventQueue>）把 webhook 事件路由回正在跑的 SSE → `cost_update`。已知局限：仅单进程，多实例需 Redis pub/sub。
+  - **R5 前端对齐设计稿**（`5b44ce0`）：三栏（左编排 320px + 中答案 + 右 cost 栏 240px，<1280px 隐藏）；CostRail / critic 紫卡片 / completeness 批注；设计稿 `ui-design/{index,completed}.html`。
+  - **R6 eval 数据集**（`aa277b3`）：`eval/dataset.jsonl` 15 题（比较/综述/时效各 5）+ ground-truth `must_cover_facts`（查外部权威源草拟）；`doc/EVAL.md`。⚠️ 已知局限：ground truth 由 Claude 草拟而 Claude 又是 Phase 4 的 judge+对比臂 → 相关性偏差，已在 EVAL.md 标注。
+  - **状态机 bug 三层修**（`0cc3583`）：草稿丢失（flag 悬空 / 事件类型复用 / 清理分散）+ reducer 回归测试。
+  - **单元测试**（`4677ebe`）：vitest，后端 30（json 韧性 / sourceRegistry / concurrency）+ 前端 3（reducer 回归）=33。`pnpm test` 一键跑。
+- 🔜 **下一步：Phase 4**（评估 runner `eval/run.ts` + LLM-as-judge `eval/judge.ts` + 三组对比跑 + README insight 三件套）。
 
 ## Phase 3 关键诊断：`Reached maximum number of turns (1)`（接续必读）
 - **现象**：critic / 改稿间歇性报此错 → 频繁降级，critic-actor 循环大多没真跑起来。
@@ -84,8 +88,8 @@
 |---|---|
 | P1 管道贯通 | ✅ done（merged） |
 | P2 多 agent 编排（planner/searcher/synthesizer + retry/partial-failure + 跨 provider JSON） | ✅ 分支完成，待 review/merge（R7 Claude 侧待 key） |
-| P3 工程灵魂（critic-actor + cost tracking + eval 数据集 + 单测） | 🚧 进行中：R1/R2 ✅（`phase-3-engineering-soul`）· R3 cost 调研定稿待动手 · eval/单测 待 |
-| P4 评估 + insight（eval/judge/对比/README 三件套；**无视频**） | 待 |
+| P3 工程灵魂（critic-actor + cost tracking + eval 数据集 + 单测） | ✅ **done（merged）**：R1–R6 + 状态机 bug 三层修 + vitest 33 测试 |
+| P4 评估 + insight（eval/judge/对比/README 三件套；**无视频**） | 🔜 next |
 
 ## 技术债（后续 phase 还）
 - registry → 升级为 **main agent 的 blackboard**（跨 searcher 去重 + 引用 id 对齐）（P2）
