@@ -14,6 +14,11 @@ export const env = {
   anthropicBaseUrl: process.env.ANTHROPIC_BASE_URL ?? 'http://localhost:4000',
   litellmMasterKey: process.env.LITELLM_MASTER_KEY ?? 'sk-litellm-dev-local',
   llmModel: process.env.LLM_MODEL ?? 'deepseek-v4',
+  // R3 · cost tracking：backend 跑在宿主机 → 连 postgres 走宿主机映射端口 POSTGRES_PORT（默认 5432；
+  // 本机原生 pg 占用时 .env 会设 5433）。与 litellm 容器内那条 DATABASE_URL(走容器 5432) 是两个视角。
+  databaseUrl:
+    process.env.BACKEND_DATABASE_URL ??
+    `postgresql://${process.env.POSTGRES_USER ?? 'deepresearch'}:${process.env.POSTGRES_PASSWORD ?? 'deepresearch'}@localhost:${process.env.POSTGRES_PORT ?? 5432}/${process.env.POSTGRES_DB ?? 'deepresearch'}`,
   // R4 · Tavily web_search
   tavilyApiKey: process.env.TAVILY_API_KEY ?? '',
   // Phase 2 stretch：searcher 并行 dispatch 的并发上限（护 Tavily 免费额度 / 上游 QPS）。默认 3，最小 1。

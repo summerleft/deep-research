@@ -17,7 +17,12 @@
   --running: #bf8700;
   --success: #1a7f37;
   --critic: #8250df;
+  --running-bg: rgba(191, 135, 0, 0.1);
+  --success-bg: rgba(26, 127, 55, 0.1);
+  --critic-bg: rgba(130, 80, 223, 0.08);
   --pane-left-bg: #f6f8fa;
+  --pane-rail-bg: #fafbfc;
+  --shadow: 0 1px 0 rgba(31, 35, 40, 0.04);
 }
 :root[data-theme="dark"] {
   --bg: #0d1117;
@@ -33,7 +38,12 @@
   --running: #f59e0b;
   --success: #3fb950;
   --critic: #c084fc;
+  --running-bg: rgba(245, 158, 11, 0.12);
+  --success-bg: rgba(63, 185, 80, 0.14);
+  --critic-bg: rgba(192, 132, 252, 0.1);
   --pane-left-bg: #0a0d12;
+  --pane-rail-bg: #0a0d12;
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
 }
 
 html,

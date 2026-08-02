@@ -1,10 +1,52 @@
 # DeepResearch · 进度（live status）
 
 > 给**新会话 / 新 agent 快速接续**用。详细愿景/规格仍看 `PROJECT.md` / `PRD.html` / `TD.html`。
-> 最近更新：2026-07-01（Phase 2 分支完成，待用户 review/merge）。
+> 最近更新：2026-08-02（**Phase 3 全部完成**，已 merge `main`；下一步 Phase 4）。
 
-## 当前状态
-- ✅ **Phase 2（多 agent 编排）R1–R7 完成，在分支 `phase-2-multi-agent-orchestration`**（每 R 一次 commit，未 merge）。
+## 当前状态（Phase 3 完成，已 merge `main`）
+- ✅ **Phase 2 已 merge `main`**（`6795e9c`）。
+- ✅ **Phase 3「工程灵魂」全部完成并 merge `main`**（分支 `phase-3-engineering-soul`）：
+  - **R1 critic**（`4e57285`）：对抗质疑，挑 ≤3 弱点 + confidence。
+  - **R2 critic-actor 循环**（`2ba7488`）：草稿→质疑→改稿；收敛双条件（confidence≥0.8 **或** 2 轮）；Markov 注入（每轮只带最新 draft+意见，critic 每轮复审全文=回归保护）；改稿「增强项非闸门」失败降级。
+  - **R3 cost tracking**（`c074662`/`8761f8a`）：session_id 经请求头 `x-litellm-spend-logs-metadata` 跨进程归因 → LiteLLM `generic_api` callback → 后端 webhook → 自己的 `llm_calls` 表。cost 用 LiteLLM 值（SDK `total_cost_usd` 是 Claude 价、弃用）。**LiteLLM 用独立 `litellm` 库**（共用 schema 会被 Prisma reconcile 时 DROP 掉我们的表）。
+  - **R4 cost 实时可视化**（`77d5af5`）：`agent/costBus.ts` 迷你 pub/sub（Map<sessionId,EventQueue>）把 webhook 事件路由回正在跑的 SSE → `cost_update`。已知局限：仅单进程，多实例需 Redis pub/sub。
+  - **R5 前端对齐设计稿**（`5b44ce0`）：三栏（左编排 320px + 中答案 + 右 cost 栏 240px，<1280px 隐藏）；CostRail / critic 紫卡片 / completeness 批注；设计稿 `ui-design/{index,completed}.html`。
+  - **R6 eval 数据集**（`aa277b3`）：`eval/dataset.jsonl` 15 题（比较/综述/时效各 5）+ ground-truth `must_cover_facts`（查外部权威源草拟）；`doc/EVAL.md`。⚠️ 已知局限：ground truth 由 Claude 草拟而 Claude 又是 Phase 4 的 judge+对比臂 → 相关性偏差，已在 EVAL.md 标注。
+  - **状态机 bug 三层修**（`0cc3583`）：草稿丢失（flag 悬空 / 事件类型复用 / 清理分散）+ reducer 回归测试。
+  - **单元测试**（`4677ebe`）：vitest，后端 30（json 韧性 / sourceRegistry / concurrency）+ 前端 3（reducer 回归）=33。`pnpm test` 一键跑。
+- 🔜 **下一步：Phase 4**（评估 runner `eval/run.ts` + LLM-as-judge `eval/judge.ts` + 三组对比跑 + README insight 三件套）。
+
+## Phase 3 关键诊断：`Reached maximum number of turns (1)`（接续必读）
+- **现象**：critic / 改稿间歇性报此错 → 频繁降级，critic-actor 循环大多没真跑起来。
+- **根因（实测坐实，非猜）**：`claude` 二进制过 `ANTHROPIC_BASE_URL` 代理（LiteLLM）时，**偶发把流式 `message_delta` 的 `stop_reason` 解析成 `null`**（本应 `end_turn`）→ SDK agent loop 判「这轮没说完」→ 想续写 → 撞 `maxTurns:1` → 报错。**上游 claude-code#16785，closed as not planned（不修）。**
+- **证据链**：① 直压 LiteLLM 8/8 `stop_reason` 全合法（非 LiteLLM 锅）；② 后端日志 `[ede_diagnostic] stop_reason=null`（null 是过二进制后才出现）。
+- **证伪的弯路（别再走）**：`thinking:{type:'disabled'}` 抓包证实被 SDK 翻译成**省略字段**（`thinking=None`）、DeepSeek 仍推理 → **无效**，已撤。换 pro 模型不治（同为 reasoning 模型、同根因）。调大 maxTurns 反而让模型硬续写垃圾（曾坏 planner）。
+- **对策 = 韧性层**（bug 不可修只能兜）：有界重试（critic/改稿均 3 次）+ 优雅降级。重试天花板：失败非独立时（密集抖动）会 N 次全挂——见过 critic 3 连挂。
+- **面试金句**：这是「伪错误」——模型其实答完了，只是「我说完了」的信号丢了 → loop 以为要续 → 撞轮数上限。
+
+## R3 cost tracking 调研定稿（**代码未动，动手前读这段**）
+**目标**：每次 LLM 调用落一行 `llm_calls`（tokens/cost/model/latency），cost 用 LiteLLM 的（PRD 硬约束：别自己算）。R4 再加实时 SSE `cost_update`。
+
+**实测结论（都抓包/直连验证过，非猜）**：
+- **cost 从哪拿**：LiteLLM **响应头** `x-litellm-response-cost-original`（正确 DeepSeek 价，实测 $2.128e-05/次）。SDK `result.total_cost_usd` **是错的**——按 Claude Opus 价算（$0.1254 vs 真实 $0.00002，差 ~36×，且 result 文本自称 Claude）→ **弃用**。
+- **tokens**：SDK `result.usage.{input,output}_tokens` 可用，但注意是**真实发送量**：默认每次调用被二进制注入 **26 个默认工具定义 + CLAUDE.md** ≈ 2.4 万 input tokens（请求体 100KB）。实测传 `options.tools:[]` → 砍到 2687（-89%），是独立优化线（省钱 + 净化 prompt，未做，记 backlog）。
+- **join key（R3 核心解）**：设 env `ANTHROPIC_CUSTOM_HEADERS='x-litellm-spend-logs-metadata: {"session_id":...}'` → **抓包证实二进制如实透传给 LiteLLM** → LiteLLM 落 spend 时带上 → 按 session_id 把 cost 对回某次 research。
+- **LiteLLM 落库**：需给 litellm 容器配 `DATABASE_URL` 指向 postgres 容器（现 config.yaml 只有 master_key，**未配 → 现在不落 spend**）；带 DATABASE_URL 首启自动建它自己的 spend 表。callback：`litellm.integrations.custom_logger` / success_callback 可实时 push cost。
+
+**方案决策 = B（一步到位，同时喂 R3+R4）**：LiteLLM success_callback 每次调用完实时 POST 到后端 webhook → 后端 ① 写自己的 `llm_calls`（R3）② 按 session_id push `cost_update` SSE（R4）。（放弃 C=结束批量读，因 R4 要实时、C 到 R4 还得补 callback，绕一圈还是 B。）
+
+**设计定稿（用户主导，已对齐）**：
+- **schema `llm_calls`**：`id`(uuid 主键，因无天然唯一列) · `session_id`(分组列+索引) · `agent_role` · `input_tokens` · `output_tokens` · `cost_usd` · `model` · `latency_ms` · `created_at`。
+- **session_id**：`runResearch` 入口 mint（一次研究一个）→ 经各 role `opts` 往下串；`agent_role` 各角色本地填（不用串）。
+- **注入收口**：抽一个计费 helper（如 `billingEnv({session_id, agent_role})` → 返回带 `ANTHROPIC_CUSTOM_HEADERS` 的 env）→ **complete / streamComplete / searcher 的裸 query() 三处都调**（searcher 绕过 complete，漏了它就漏掉「占大头」的成本）。
+
+**落地顺序**：①留痕(本段) → ②schema+session_id 贯穿(用户主导) → ③glue(docker 接 pg / callback / webhook / Drizzle 建表, agent 铺) → ④接线验证(跑一条→LiteLLM 带 session_id 落 spend→callback→llm_calls 有行字段不空)。
+
+**④验证踩坑（fix 已落，重要 finding）**：
+- 🐛 **LiteLLM 会 DROP 我们的表**：一开始让 LiteLLM 的 DATABASE_URL 指向 app 的 `deepresearch` 库（同 public schema）。LiteLLM 用 Prisma 管迁移，首启见「schema 非空」(P3005) → baseline diff 把「现有 DB」和它自己 schema.prisma 对账 → **`llm_calls` 不在它 schema 里 → 当多余表 DROP 掉**。教训：**别和「自带迁移、会 reconcile schema」的工具共用 schema**。修：给 LiteLLM **独立 `litellm` 库**（需先 `CREATE DATABASE litellm`；docker-compose DATABASE_URL 末尾库名改 litellm）。各管各迁移，零冲突。
+- 慢启动：LiteLLM 首启跑 ~127 个 Prisma 迁移；共用 schema 时因 baseline 每个单独 resolve 更慢（~6min）。独立空库更快。
+- callback 字符串 `generic_api` 经 1.90.0 验证：启动日志 `Initialized Success Callbacks - ['generic_api']` ✅。
+- `host.docker.internal:3001` 从 litellm 容器可回连宿主机 backend ✅（容器无 curl，用 python urllib 测）。
 - 端到端实测通：前端 → `POST /api/research`(SSE) → **代码化 orchestrator(main agent)** → planner 拆 2-4 子问题 → N 个 searcher（隔离 `query()`+web_search，**并行 dispatch，并发上限 `SEARCHER_CONCURRENCY` 默认 3**）→ synthesizer 流式综合 → 数字 `[N]` 引用。
 - **并行 stretch goal 已做**（`agent/concurrency.ts::mapWithConcurrency` worker-pool，保序回收）：实测「首个 subagent_done 前 3 个 subagent_started」=真并行；事件顺序契约 + citation-link 全保持；前端多个子任务同时转圈（无需改前端）。
 - 关键实测：`plan_generated=1`、`subagent_started==subagent_done==子问题数`、顺序✓、`citation-link maxN≤来源数`、partial-failure HTTP 200 + 降级声明、retry-on-bad-json success:true。
@@ -46,8 +88,8 @@
 |---|---|
 | P1 管道贯通 | ✅ done（merged） |
 | P2 多 agent 编排（planner/searcher/synthesizer + retry/partial-failure + 跨 provider JSON） | ✅ 分支完成，待 review/merge（R7 Claude 侧待 key） |
-| P3 工程灵魂（critic-actor + cost tracking + eval 数据集 + 单测） | 🔜 next |
-| P4 评估 + insight（eval/judge/对比/README 三件套；**无视频**） | 待 |
+| P3 工程灵魂（critic-actor + cost tracking + eval 数据集 + 单测） | ✅ **done（merged）**：R1–R6 + 状态机 bug 三层修 + vitest 33 测试 |
+| P4 评估 + insight（eval/judge/对比/README 三件套；**无视频**） | 🔜 next |
 
 ## 技术债（后续 phase 还）
 - registry → 升级为 **main agent 的 blackboard**（跨 searcher 去重 + 引用 id 对齐）（P2）

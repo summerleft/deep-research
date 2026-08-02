@@ -12,6 +12,8 @@ services:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      # R3 · 空卷首次初始化时自动建 litellm 独立库（见脚本注释）。已有卷需手动 CREATE DATABASE litellm。
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-deepresearch}"]
       interval: 5s
@@ -39,12 +41,22 @@ services:
       # config.yaml 是 R3（Tier 1）交付物——必须先存在文件，否则 docker 会把它当目录挂载
       - ./litellm/config.yaml:/app/config.yaml:ro
     command: ["--config", "/app/config.yaml", "--port", "4000"]
+    depends_on:
+      postgres:
+        condition: service_healthy
     environment:
       # 网关密钥：backend 以此鉴权到 LiteLLM（不是真实 provider key）
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-sk-litellm-dev-local}
       # 上游真实 key，供 config.yaml 的 os.environ/* 引用
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # R3 · cost tracking：LiteLLM 用**独立的 litellm 库**（不是 app 的 deepresearch 库）。
+      # ⚠️ 必须隔离：LiteLLM 由 Prisma 管理迁移，首启会把「DB 现有表」与它自己的 schema 对账，
+      # 曾把我们建在同一 schema 的 llm_calls 表当「多余表」DROP 掉。独立库 = 各管各的迁移，零冲突。
+      # 主机名 = compose 服务名 postgres（容器内 DNS 走 5432，与宿主机映射的 POSTGRES_PORT 无关）；库名 litellm 需预先 CREATE DATABASE。
+      DATABASE_URL: postgresql://${POSTGRES_USER:-deepresearch}:${POSTGRES_PASSWORD:-deepresearch}@postgres:5432/litellm
+      # R3 · generic_api callback 的目标端点（LiteLLM 读此 env）。host.docker.internal = 从容器回打宿主机 backend。
+      GENERIC_LOGGER_ENDPOINT: ${GENERIC_LOGGER_ENDPOINT:-http://host.docker.internal:3001/internal/cost-callback}
     healthcheck:
       test:
         - CMD-SHELL

@@ -5,6 +5,7 @@ import { cors } from 'hono/cors';
 import { streamSSE } from 'hono/streaming';
 import { z } from 'zod';
 import { runResearch } from './agent/orchestrator.js';
+import { costCallback } from './routes/costCallback.js';
 
 const app = new Hono();
 
@@ -13,6 +14,9 @@ app.use('/api/*', cors());
 
 // R2 · 健康检查
 app.get('/healthz', (c) => c.json({ ok: true }));
+
+// R3 · LiteLLM cost callback 落 llm_calls（内网端点）
+app.route('/', costCallback);
 
 // R5 · POST /api/research —— Zod 校验 body，返回 SSE 流（Phase 2 事件集 TD §6.2：多 agent 编排）
 const ResearchBody = z.object({

@@ -1,5 +1,6 @@
 // 单次 / 流式 LLM 完成的薄封装（走 Agent SDK query() → LiteLLM）。
 // ⚠️ 依赖 bootstrap 已先于 SDK import（设 ANTHROPIC_BASE_URL/API_KEY）。
+import { billingEnv, BillingMeta } from './billing.js';
 import { llm } from './bootstrap.js';
 import { query } from '@anthropic-ai/claude-agent-sdk';
 
@@ -10,9 +11,21 @@ export interface CompleteOpts {
   maxTurns?: number;
   signal?: AbortSignal;
   timeoutMs?: number; // 单次 LLM 调用硬超时（防 runaway：如上游鉴权失败时 SDK/LiteLLM 退避重试导致的挂起）
+  meta?: BillingMeta
 }
 
 const DEFAULT_TIMEOUT_MS = 60_000;
+
+// 中断底层 query 进程时的安全兜底：若进程"还没 ready / 已关闭"，interrupt() 会**同步抛**
+// `ProcessTransport is not ready for writing`。它挂在 setTimeout / AbortSignal 回调里，抛出会成为
+// 未捕获异常 → 掀翻整个 Node 进程（曾致 critic 抖动时后端整崩）。这里 sync throw + async reject 都吞掉。
+function safeInterrupt(q: { interrupt: () => unknown }): void {
+  try {
+    void Promise.resolve(q.interrupt()).catch(() => {});
+  } catch {
+    /* transport not ready / already closed —— 忽略 */
+  }
+}
 
 // 收集一次完成的全部文本（无工具）。用于 planner / synthesizer 的非流式调用。
 export async function complete(opts: CompleteOpts): Promise<string> {
@@ -22,10 +35,11 @@ export async function complete(opts: CompleteOpts): Promise<string> {
       model: opts.model ?? llm.model,
       systemPrompt: opts.system,
       maxTurns: opts.maxTurns ?? 1,
+      env: billingEnv(opts.meta)
     },
   });
-  const timer = setTimeout(() => void q.interrupt(), opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
-  if (opts.signal) opts.signal.addEventListener('abort', () => void q.interrupt());
+  const timer = setTimeout(() => safeInterrupt(q), opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+  if (opts.signal) opts.signal.addEventListener('abort', () => safeInterrupt(q));
 
   let assistantText = '';
   let resultText = '';
@@ -55,10 +69,11 @@ export async function* streamComplete(opts: CompleteOpts): AsyncGenerator<string
       systemPrompt: opts.system,
       maxTurns: opts.maxTurns ?? 1,
       includePartialMessages: true,
+      env: billingEnv(opts.meta)
     },
   });
-  const timer = setTimeout(() => void q.interrupt(), opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
-  if (opts.signal) opts.signal.addEventListener('abort', () => void q.interrupt());
+  const timer = setTimeout(() => safeInterrupt(q), opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+  if (opts.signal) opts.signal.addEventListener('abort', () => safeInterrupt(q));
 
   let emitted = false;
   let fallback = '';
@@ -78,5 +93,8 @@ export async function* streamComplete(opts: CompleteOpts): AsyncGenerator<string
     clearTimeout(timer);
   }
   // 兜底：若增量没吐出文本，用最终结果补一段（保证有输出）
-  if (!emitted && fallback) yield fallback;
+  if (!emitted && fallback) {
+    console.warn('[fallback] streamComplete：增量流未产出文本，改用最终 result 兜底一次');
+    yield fallback;
+  }
 }

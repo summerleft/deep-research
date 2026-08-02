@@ -32,6 +32,7 @@ export interface RunPlannerOpts {
   /** 测试注入：覆盖真实 LLM 调用（force-bad-json 用来确定性地驱动重试逻辑）。 */
   call?: (attempt: number, feedback: string | null) => Promise<string>;
   maxAttempts?: number;
+  sessionId?: string; // R3 · 计费归组 id（agentRole 本地填 'planner'）
 }
 
 export async function runPlanner(userQuery: string, opts: RunPlannerOpts = {}): Promise<PlannerResult> {
@@ -46,7 +47,13 @@ export async function runPlanner(userQuery: string, opts: RunPlannerOpts = {}): 
       const prompt = feedback
         ? `原始问题：${userQuery}\n\n【上一次输出不合规，被拒绝】原因：${feedback}${hint}\n请严格按系统提示的 schema 重新只输出合规 JSON（用 \`\`\`json fence）。`
         : userQuery;
-      return complete({ system: SYSTEM_PROMPT, prompt, model, signal: opts.signal });
+      return complete({
+        system: SYSTEM_PROMPT,
+        prompt,
+        model,
+        signal: opts.signal,
+        meta: opts.sessionId ? { sessionId: opts.sessionId, agentRole: 'planner' } : undefined,
+      });
     });
 
   return parseWithRetry({

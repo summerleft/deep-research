@@ -47,31 +47,15 @@ html, body { background: var(--bg); color: var(--text-1); font-family: 'Inter', 
 .status-check { width: 16px; height: 16px; border-radius: 50%; background: var(--success); color: white; display: grid; place-items: center; flex-shrink: 0; }
 .status-check .icon { width: 10px; height: 10px; stroke-width: 3; }
 .cost-value { color: var(--text-1); font-family: 'JetBrains Mono', monospace; }
-.cost-toggle { background: var(--accent-bg); border: 1px solid var(--accent); padding: 5px 14px 5px 12px; border-radius: 999px; cursor: pointer; color: var(--accent); font-size: 12px; font-weight: 500; font-family: inherit; display: inline-flex; align-items: center; gap: 7px; transition: all 0.15s; }
-.cost-toggle:hover { background: var(--accent); color: var(--bg); transform: translateY(-1px); box-shadow: 0 3px 10px var(--accent-bg); }
-.cost-toggle .chev { transition: transform 0.2s; }
-.cost-toggle .chev .icon { width: 11px; height: 11px; }
-.cost-toggle[aria-expanded="true"] { background: var(--accent); color: var(--bg); }
-.cost-toggle[aria-expanded="true"] .chev { transform: rotate(180deg); }
-.cost-toggle-text-expanded { display: none; }
-.cost-toggle[aria-expanded="true"] .cost-toggle-text-folded { display: none; }
-.cost-toggle[aria-expanded="true"] .cost-toggle-text-expanded { display: inline; }
-.cost-detail { display: none; }
-body[data-show-cost="1"] .cost-detail { display: inline-flex; }
 
 /* ===== MAIN: 3-COLUMN LAYOUT ===== */
 .main { flex: 1; display: flex; min-height: 0; }
 .pane { padding: 20px 24px; overflow-y: auto; }
 .pane::-webkit-scrollbar { width: 8px; }
 .pane::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
-.pane-left { width: 380px; background: var(--pane-left-bg); border-right: 1px solid var(--border); flex-shrink: 0; }
+.pane-left { width: 320px; background: var(--pane-left-bg); border-right: 1px solid var(--border); flex-shrink: 0; }
 .pane-center { background: var(--bg); flex: 1; min-width: 0; padding: 24px 32px; }
 .pane-right-rail { width: 240px; background: var(--pane-rail-bg); border-left: 1px solid var(--border); flex-shrink: 0; padding: 24px 20px; }
-.splitter { width: 6px; cursor: col-resize; background: transparent; flex-shrink: 0; position: relative; transition: background 0.15s; }
-.splitter::before { content: ''; position: absolute; top: 0; bottom: 0; left: 2px; width: 2px; background: var(--border); transition: background 0.15s; }
-.splitter:hover::before { background: var(--accent); }
-body.is-dragging { cursor: col-resize; user-select: none; }
-body.is-dragging * { cursor: col-resize !important; }
 .center-wrap { max-width: 740px; margin: 0 auto; }
 
 .section { margin-bottom: 28px; }
@@ -97,14 +81,49 @@ body.is-dragging * { cursor: col-resize !important; }
 
 .critic-card { padding: 14px; border-radius: 10px; background: var(--critic-bg); border: 1px solid rgba(130,80,223,0.18); }
 :root[data-theme="dark"] .critic-card { border-color: rgba(192,132,252,0.18); }
-.critic-round { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px dashed rgba(130,80,223,0.18); }
+.critic-round { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px dashed rgba(130,80,223,0.18); }
 :root[data-theme="dark"] .critic-round { border-bottom-color: rgba(192,132,252,0.18); }
 .critic-round:last-of-type { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
-.critic-round-title { font-size: 11px; color: var(--critic); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
-.critic-quote { font-size: 12px; color: var(--text-1); margin: 6px 0 2px; padding-left: 10px; border-left: 2px solid var(--critic); font-style: italic; }
-.critic-action { font-size: 11px; color: var(--text-2); padding-left: 10px; margin-bottom: 8px; font-family: 'JetBrains Mono', monospace; }
-.critic-converged { font-size: 12px; color: var(--success); font-weight: 500; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 6px; }
-.critic-converged .icon { color: var(--success); }
+.critic-round-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+.critic-round-title { font-size: 11px; color: var(--critic); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.critic-conf { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--critic); font-weight: 500; }
+.critic-conf.pass { color: var(--success); }
+.critic-claim { font-size: 12px; line-height: 1.55; margin: 5px 0; }
+.critic-claim-mark { color: var(--critic); font-weight: 600; }
+.critic-claim-why { color: var(--text-2); }
+.critic-pass { font-size: 12px; color: var(--success); font-weight: 500; }
+.critic-reviewing { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--critic); font-weight: 500; padding: 5px 12px; border: 1px dashed var(--critic); border-radius: 999px; margin-top: 10px; }
+.critic-spinner { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--critic); border-top-color: transparent; animation: spin 0.9s linear infinite; flex-shrink: 0; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.critic-settled { margin-top: 10px; font-size: 12px; font-weight: 500; padding: 9px 12px; border-radius: 8px; border: 1px solid; }
+.critic-settled.converged { color: var(--success); border-color: var(--success); background: var(--success-bg); }
+.critic-settled.max-rounds { color: var(--running); border-color: var(--running); background: var(--running-bg); }
+.critic-settled.degraded { color: var(--text-2); border-color: var(--border-strong); background: var(--bg-elevated); }
+
+/* progress bar (shared: cost bars) */
+.progress-bar { height: 3px; background: var(--bg-hover); border-radius: 2px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 2px; }
+
+/* Cost section (right rail) */
+.cost-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 16px; }
+.cost-stat { padding: 9px 4px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+.cost-stat-value { font-size: 14px; font-weight: 600; color: var(--text-1); }
+.cost-stat-value.accent { color: var(--accent); }
+.cost-stat-label { font-size: 9px; color: var(--text-2); margin-top: 3px; }
+.cost-roles { display: flex; flex-direction: column; gap: 10px; }
+.cost-role-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 5px; }
+.cost-role-label { font-size: 12px; color: var(--text-1); }
+.cost-role-n { color: var(--text-2); font-size: 11px; margin-left: 2px; }
+.cost-role-amt { font-size: 12px; color: var(--text-1); }
+.cost-role-fill { background: var(--accent); }
+
+/* Completeness note (answer area system annotation) */
+.completeness-note { display: flex; align-items: flex-start; gap: 10px; margin-top: 24px; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg-elevated); font-size: 13px; line-height: 1.6; color: var(--text-1); }
+.completeness-note .icon { margin-top: 2px; color: var(--text-2); }
+.completeness-note strong { font-weight: 600; }
+.completeness-note.partial { border-color: var(--running); background: var(--running-bg); }
+.completeness-note.partial .icon { color: var(--running); }
+.completeness-note.partial strong { color: var(--running); }
 
 /* ===== CENTER: Report ===== */
 .answer-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
@@ -144,15 +163,10 @@ body.is-dragging * { cursor: col-resize !important; }
 .source-url { font-size: 11px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: 'JetBrains Mono', monospace; }
 .source-meta { font-size: 11px; color: var(--text-3); margin-top: 4px; }
 
-/* ===== RIGHT RAIL: TOC + Stats ===== */
-.rail-section { margin-bottom: 28px; position: sticky; }
+/* ===== RIGHT RAIL: cost / tokens / role distribution ===== */
+.rail-section { margin-bottom: 28px; }
 .rail-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-3); margin-bottom: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
 .rail-title .icon { color: var(--text-2); }
-
-.toc { display: flex; flex-direction: column; gap: 1px; border-left: 1px solid var(--border); padding-left: 0; }
-.toc-link { padding: 6px 12px; color: var(--text-2); font-size: 12px; text-decoration: none; line-height: 1.5; border-left: 2px solid transparent; margin-left: -1px; transition: all 0.15s; }
-.toc-link:hover { color: var(--text-1); background: var(--bg-hover); }
-.toc-link.active { color: var(--accent); border-left-color: var(--accent); font-weight: 500; }
 
 .rail-stats { display: grid; gap: 8px; }
 .rail-stat { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 12px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 6px; }
@@ -166,19 +180,17 @@ body.is-dragging * { cursor: col-resize !important; }
 .footnote { padding: 10px 24px; border-top: 1px solid var(--border); background: var(--bg-elevated); font-size: 11px; color: var(--text-3); display: flex; justify-content: space-between; flex-shrink: 0; }
 
 /* ===== RESPONSIVE ===== */
-@media (max-width: 1280px) {
-  .pane-right-rail { display: none; }
-}
+/* right rail holds non-critical realtime stats → drop it first on narrow screens */
+@media (max-width: 1280px) { .pane-right-rail { display: none; } }
 @media (max-width: 900px) {
   .main { flex-direction: column; }
   .pane-left { width: 100% !important; max-height: 40vh; border-right: none; border-bottom: 1px solid var(--border); }
-  .splitter { display: none; }
   .pane-center { padding: 20px; }
   .sources-grid { grid-template-columns: 1fr; }
 }
 </style>
 </head>
-<body data-show-cost="0">
+<body>
 
 <!-- ===== ICON SPRITE (Lucide-style) ===== -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -201,6 +213,9 @@ body.is-dragging * { cursor: col-resize !important; }
     <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></symbol>
     <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></symbol>
+    <symbol id="i-shield-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></symbol>
+    <symbol id="i-alert-triangle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
   </defs>
 </svg>
 
@@ -232,15 +247,7 @@ body.is-dragging * { cursor: col-resize !important; }
       <span class="status-pill status-done"><span class="status-check"><svg class="icon"><use href="#i-check"/></svg></span>已完成</span>
       <span class="status-pill"><svg class="icon"><use href="#i-clock"/></svg>用时 <span class="cost-value">4:32</span></span>
       <span class="status-pill"><svg class="icon"><use href="#i-book"/></svg><span class="cost-value">12</span> 引用</span>
-      <button class="cost-toggle" id="costExpand" aria-expanded="false">
-        <svg class="icon"><use href="#i-dollar"/></svg>
-        <span class="cost-toggle-text-folded">查看成本明细</span>
-        <span class="cost-toggle-text-expanded">隐藏成本明细</span>
-        <span class="chev"><svg class="icon"><use href="#i-chev-down"/></svg></span>
-      </button>
-      <span class="status-pill cost-detail"><svg class="icon"><use href="#i-dollar"/></svg><span class="cost-value">$0.218</span></span>
-      <span class="status-pill cost-detail"><svg class="icon"><use href="#i-zap"/></svg><span class="cost-value">28,914</span> tokens</span>
-      <span class="status-pill cost-detail"><svg class="icon"><use href="#i-database"/></svg>cache 5 hits · 省 <span class="cost-value">$0.12</span></span>
+      <span class="status-pill"><svg class="icon"><use href="#i-cpu"/></svg><span class="cost-value">DeepSeek V4 via LiteLLM</span></span>
     </div>
   </div>
 
@@ -255,63 +262,61 @@ body.is-dragging * { cursor: col-resize !important; }
           <div class="plan-status done"><svg class="icon"><use href="#i-check"/></svg></div>
           <div class="plan-content">
             <div class="plan-question">两个模型的架构与训练规模对比</div>
-            <div class="plan-progress">3 引用 · 38s<span class="cost-detail"> · $0.024</span></div>
+            <div class="plan-progress">3 引用 · 38s</div>
           </div>
         </div>
         <div class="plan-item done">
           <div class="plan-status done"><svg class="icon"><use href="#i-check"/></svg></div>
           <div class="plan-content">
             <div class="plan-question">Agentic tool use 能力对比（BFCL / τ-bench 等基准）</div>
-            <div class="plan-progress">5 引用 · 1:24<span class="cost-detail"> · $0.061</span></div>
+            <div class="plan-progress">5 引用 · 1:24</div>
           </div>
         </div>
         <div class="plan-item done">
           <div class="plan-status done"><svg class="icon"><use href="#i-check"/></svg></div>
           <div class="plan-content">
             <div class="plan-question">长程任务下的成本、延迟与可靠性</div>
-            <div class="plan-progress">4 引用 · 56s<span class="cost-detail"> · $0.041</span></div>
+            <div class="plan-progress">4 引用 · 56s</div>
           </div>
         </div>
       </div>
 
       <div class="section">
         <div class="section-title"><svg class="icon"><use href="#i-bot"/></svg>Sub-Agents <span class="count">6 / 6</span></div>
-        <div class="agent"><div class="agent-dot"></div><div class="agent-name">Planner</div><div class="agent-meta cost-detail">$0.003 · 0.4s</div></div>
-        <div class="agent"><div class="agent-dot"></div><div class="agent-name">Searcher #1</div><div class="agent-meta cost-detail">$0.024 · 38s</div></div>
-        <div class="agent"><div class="agent-dot"></div><div class="agent-name">Searcher #2</div><div class="agent-meta cost-detail">$0.061 · 1:24</div></div>
-        <div class="agent"><div class="agent-dot"></div><div class="agent-name">Searcher #3</div><div class="agent-meta cost-detail">$0.041 · 56s</div></div>
-        <div class="agent"><div class="agent-dot"></div><div class="agent-name">Synthesizer</div><div class="agent-meta cost-detail">$0.062 · ×3 改稿</div></div>
-        <div class="agent"><div class="agent-dot"></div><div class="agent-name">Critic</div><div class="agent-meta cost-detail">$0.027 · ×2 轮</div></div>
+        <div class="agent"><div class="agent-dot"></div><div class="agent-name">Planner</div><div class="agent-meta">0.4s</div></div>
+        <div class="agent"><div class="agent-dot"></div><div class="agent-name">Searcher #1</div><div class="agent-meta">38s</div></div>
+        <div class="agent"><div class="agent-dot"></div><div class="agent-name">Searcher #2</div><div class="agent-meta">1:24</div></div>
+        <div class="agent"><div class="agent-dot"></div><div class="agent-name">Searcher #3</div><div class="agent-meta">56s</div></div>
+        <div class="agent"><div class="agent-dot"></div><div class="agent-name">Synthesizer</div><div class="agent-meta">×2 稿</div></div>
+        <div class="agent"><div class="agent-dot"></div><div class="agent-name">Critic</div><div class="agent-meta">×2 轮</div></div>
       </div>
 
       <div class="section">
-        <div class="section-title"><svg class="icon"><use href="#i-search"/></svg>Critic 反馈 <span class="count">2 轮</span></div>
+        <div class="section-title"><svg class="icon"><use href="#i-shield-alert"/></svg>对抗审阅 (critic) <span class="count">2 轮</span></div>
         <div class="critic-card">
           <div class="critic-round">
-            <div class="critic-round-title">轮 1 · 3 条质疑</div>
-            <div class="critic-quote">"DeepSeek V4 总参数 685B" 缺少官方 source</div>
-            <div class="critic-action">→ Searcher #1 补检索, 新增 [3]</div>
-            <div class="critic-quote">"BFCL 差距 11.4 分" 未指明子集</div>
-            <div class="critic-action">→ 改为 "BFCL-v3 multi-turn 子集"</div>
-            <div class="critic-quote">中文场景结论仅 1 篇引用</div>
-            <div class="critic-action">→ 新增 [11] 旁证</div>
+            <div class="critic-round-head">
+              <span class="critic-round-title">第 1 轮审阅</span>
+              <span class="critic-conf">confidence 0.71</span>
+            </div>
+            <div class="critic-claim"><span class="critic-claim-mark">✎ “DeepSeek V4 总参数 685B”</span><span class="critic-claim-why"> — 缺少官方 source，仅单篇二手引用支撑</span></div>
+            <div class="critic-claim"><span class="critic-claim-mark">✎ “BFCL 差距 11.4 分”</span><span class="critic-claim-why"> — 未指明测的是哪个子集（single vs multi-turn）</span></div>
+            <div class="critic-claim"><span class="critic-claim-mark">✎ 中文场景反超结论</span><span class="critic-claim-why"> — 仅 1 篇引用支撑，缺旁证</span></div>
           </div>
           <div class="critic-round">
-            <div class="critic-round-title">轮 2 · 1 条质疑</div>
-            <div class="critic-quote">长程任务对比缺数据</div>
-            <div class="critic-action">→ Searcher #3 补检索, 新增 §3</div>
-          </div>
-          <div class="critic-converged">
-            <svg class="icon"><use href="#i-check"/></svg>confidence 0.86 ≥ 0.80, 收敛
+            <div class="critic-round-head">
+              <span class="critic-round-title">第 2 轮审阅</span>
+              <span class="critic-conf pass">confidence 0.86</span>
+            </div>
+            <div class="critic-pass">无实质弱点，通过 ✓</div>
           </div>
         </div>
+        <div class="critic-settled converged">✅ 审阅通过 · 已采纳此稿 · confidence 0.86</div>
       </div>
 
     </aside>
 
-    <div class="splitter" id="splitter" role="separator"></div>
-
-    <!-- CENTER: Report -->
+    <!-- RIGHT: Report -->
     <main class="pane pane-center">
       <div class="center-wrap">
 
@@ -320,12 +325,6 @@ body.is-dragging * { cursor: col-resize !important; }
             <svg class="icon icon-lg"><use href="#i-file"/></svg>
             研究报告
             <span class="done-badge"><svg class="icon"><use href="#i-check"/></svg>已完成</span>
-          </div>
-          <div class="action-bar">
-            <button class="action-btn"><svg class="icon"><use href="#i-copy"/></svg>复制</button>
-            <button class="action-btn"><svg class="icon"><use href="#i-share"/></svg>分享</button>
-            <button class="action-btn"><svg class="icon"><use href="#i-star"/></svg>收藏</button>
-            <button class="action-btn primary"><svg class="icon"><use href="#i-refresh"/></svg>重新研究</button>
           </div>
         </div>
 
@@ -355,6 +354,11 @@ body.is-dragging * { cursor: col-resize !important; }
           </ul>
         </article>
 
+        <div class="completeness-note partial">
+          <svg class="icon icon-md"><use href="#i-alert-triangle"/></svg>
+          <div><strong>完整性说明：</strong>本次有 1/3 个子问题调研未完成（无法获取足够来源），以上为 partial 结果，可能不完整。</div>
+        </div>
+
         <div class="sources" id="sources">
           <div class="section-title"><svg class="icon"><use href="#i-book"/></svg>全部引用 <span class="count">12 个</span></div>
           <div class="sources-grid">
@@ -376,31 +380,44 @@ body.is-dragging * { cursor: col-resize !important; }
       </div>
     </main>
 
-    <!-- RIGHT RAIL: TOC + Stats -->
-    <aside class="pane-right-rail">
+    <!-- RIGHT RAIL: cost / tokens / role distribution (R5 前端右侧栏) -->
+    <aside class="pane pane-right-rail" id="rightRail">
+
       <div class="rail-section">
-        <div class="rail-title"><svg class="icon"><use href="#i-list"/></svg>目录</div>
-        <nav class="toc">
-          <a href="#summary" class="toc-link active">核心结论</a>
-          <a href="#sec-1" class="toc-link">1. 架构与基线能力</a>
-          <a href="#sec-2" class="toc-link">2. Tool Use 基准对比</a>
-          <a href="#sec-3" class="toc-link">3. 长程任务与成本</a>
-          <a href="#conclusion" class="toc-link">结论与适用建议</a>
-          <a href="#sources" class="toc-link">引用 (12)</a>
-        </nav>
+        <div class="rail-title"><svg class="icon icon-sm"><use href="#i-dollar"/></svg>本次成本</div>
+        <div class="cost-stats">
+          <div class="cost-stat"><div class="cost-stat-value mono accent">$0.037</div><div class="cost-stat-label">累计 cost</div></div>
+          <div class="cost-stat"><div class="cost-stat-value mono">12.4k</div><div class="cost-stat-label">tokens</div></div>
+          <div class="cost-stat"><div class="cost-stat-value mono">28</div><div class="cost-stat-label">调用</div></div>
+        </div>
+        <div class="cost-roles">
+          <div class="cost-role">
+            <div class="cost-role-head"><span class="cost-role-label">检索 <span class="mono cost-role-n">×18</span></span><span class="mono cost-role-amt">$0.0145</span></div>
+            <div class="progress-bar"><span class="progress-fill cost-role-fill" style="width:100%"></span></div>
+          </div>
+          <div class="cost-role">
+            <div class="cost-role-head"><span class="cost-role-label">审阅 <span class="mono cost-role-n">×6</span></span><span class="mono cost-role-amt">$0.0140</span></div>
+            <div class="progress-bar"><span class="progress-fill cost-role-fill" style="width:97%"></span></div>
+          </div>
+          <div class="cost-role">
+            <div class="cost-role-head"><span class="cost-role-label">综合 <span class="mono cost-role-n">×2</span></span><span class="mono cost-role-amt">$0.0049</span></div>
+            <div class="progress-bar"><span class="progress-fill cost-role-fill" style="width:34%"></span></div>
+          </div>
+          <div class="cost-role">
+            <div class="cost-role-head"><span class="cost-role-label">规划 <span class="mono cost-role-n">×2</span></span><span class="mono cost-role-amt">$0.0037</span></div>
+            <div class="progress-bar"><span class="progress-fill cost-role-fill" style="width:26%"></span></div>
+          </div>
+        </div>
       </div>
 
       <div class="rail-section">
-        <div class="rail-title"><svg class="icon"><use href="#i-chart"/></svg>本次研究</div>
+        <div class="rail-title"><svg class="icon icon-sm"><use href="#i-chart"/></svg>运行统计</div>
         <div class="rail-stats">
           <div class="rail-stat"><span class="rail-stat-label">总耗时</span><span class="rail-stat-value">4:32</span></div>
           <div class="rail-stat"><span class="rail-stat-label">引用数</span><span class="rail-stat-value">12</span></div>
-          <div class="rail-stat"><span class="rail-stat-label">Critic 迭代</span><span class="rail-stat-value">2 轮</span></div>
-          <div class="rail-stat"><span class="rail-stat-label">总 tokens</span><span class="rail-stat-value">28,914</span></div>
-          <div class="rail-stat"><span class="rail-stat-label">总成本</span><span class="rail-stat-value">$0.218</span></div>
-          <div class="rail-stat highlight"><span class="rail-stat-label">Cache 节省</span><span class="rail-stat-value">$0.12</span></div>
         </div>
       </div>
+
     </aside>
 
   </div>
@@ -414,7 +431,6 @@ body.is-dragging * { cursor: col-resize !important; }
 <script>
 (function () {
   const html = document.documentElement;
-  const body = document.body;
   const themeBtn = document.getElementById('themeToggle');
   const savedTheme = localStorage.getItem('dr-theme') || 'light';
   html.setAttribute('data-theme', savedTheme);
@@ -423,68 +439,6 @@ body.is-dragging * { cursor: col-resize !important; }
     html.setAttribute('data-theme', next);
     localStorage.setItem('dr-theme', next);
   });
-
-  const costExpand = document.getElementById('costExpand');
-  const savedCost = localStorage.getItem('dr-show-cost') || '0';
-  body.setAttribute('data-show-cost', savedCost);
-  costExpand.setAttribute('aria-expanded', savedCost === '1');
-  function setCost(v) {
-    body.setAttribute('data-show-cost', v);
-    costExpand.setAttribute('aria-expanded', v === '1');
-    localStorage.setItem('dr-show-cost', v);
-  }
-  costExpand.addEventListener('click', () => setCost(body.getAttribute('data-show-cost') === '1' ? '0' : '1'));
-
-  // Splitter
-  const main = document.getElementById('main');
-  const leftPane = document.getElementById('leftPane');
-  const splitter = document.getElementById('splitter');
-  const savedW = parseInt(localStorage.getItem('dr-left-w') || '380', 10);
-  leftPane.style.width = savedW + 'px';
-  let dragging = false;
-  function onMove(e) {
-    if (!dragging) return;
-    const rect = main.getBoundingClientRect();
-    let w = e.clientX - rect.left;
-    const min = 280, max = rect.width - 600;
-    if (w < min) w = min;
-    if (w > max) w = max;
-    leftPane.style.width = w + 'px';
-  }
-  function onUp() {
-    if (!dragging) return;
-    dragging = false;
-    body.classList.remove('is-dragging');
-    document.removeEventListener('mousemove', onMove);
-    document.removeEventListener('mouseup', onUp);
-    localStorage.setItem('dr-left-w', leftPane.getBoundingClientRect().width);
-  }
-  splitter.addEventListener('mousedown', e => {
-    dragging = true;
-    body.classList.add('is-dragging');
-    document.addEventListener('mousemove', onMove);
-    document.addEventListener('mouseup', onUp);
-    e.preventDefault();
-  });
-
-  // TOC scroll-spy
-  const tocLinks = document.querySelectorAll('.toc-link');
-  const sections = Array.from(tocLinks).map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
-  const center = document.querySelector('.pane-center');
-  if (center && sections.length) {
-    center.addEventListener('scroll', () => {
-      let activeIdx = 0;
-      for (let i = 0; i < sections.length; i++) {
-        if (sections[i].getBoundingClientRect().top - center.getBoundingClientRect().top <= 60) activeIdx = i;
-      }
-      tocLinks.forEach((a, i) => a.classList.toggle('active', i === activeIdx));
-    });
-    tocLinks.forEach(a => a.addEventListener('click', e => {
-      e.preventDefault();
-      const t = document.querySelector(a.getAttribute('href'));
-      if (t) center.scrollTo({ top: t.offsetTop - 16, behavior: 'smooth' });
-    }));
-  }
 })();
 </script>
 </body>
