@@ -21,8 +21,12 @@ const config: Config = {
         accent: "var(--accent)",
         "accent-bg": "var(--accent-bg)",
         running: "var(--running)",
+        "running-bg": "var(--running-bg)",
         success: "var(--success)",
+        "success-bg": "var(--success-bg)",
         critic: "var(--critic)",
+        "critic-bg": "var(--critic-bg)",
+        "pane-rail-bg": "var(--pane-rail-bg)",
       },
       fontFamily: {
         // Inter / JetBrains Mono 若本机已装则用，否则平滑回退系统字体（不依赖网络下载）

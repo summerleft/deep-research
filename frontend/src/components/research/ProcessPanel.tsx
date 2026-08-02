@@ -2,15 +2,14 @@ import { Cpu, GitBranch, Plus } from "lucide-react";
 import { Section } from "@/components/primitives";
 import { PlanSection } from "@/components/research/PlanSection";
 import { CriticPanel } from "@/components/research/CriticPanel";
-import { CostPanel } from "@/components/research/CostPanel";
-import type { SubState, Critique, CriticSettled, CostState } from "@/lib/ui-types";
+import type { SubState, Critique, CriticSettled } from "@/lib/ui-types";
 
-export function ProcessPanel({ subs, critiques, reviewing, settled, cost, answer, running, onReset }: {
+export function ProcessPanel({ subs, critiques, reviewing, settled, answer, running, onReset }: {
   subs: SubState[]; critiques: Critique[]; reviewing: boolean; settled: CriticSettled | null;
-  cost: CostState; answer: string; running: boolean; onReset: () => void;
+  answer: string; running: boolean; onReset: () => void;
 }) {
   return (
-    <aside className="w-full shrink-0 overflow-y-auto border-b border-border bg-[var(--pane-left-bg)] p-5 md:w-[380px] md:border-b-0 md:border-r">
+    <aside className="w-full shrink-0 overflow-y-auto border-b border-border bg-[var(--pane-left-bg)] p-5 md:w-[320px] md:border-b-0 md:border-r">
       <div className="mb-5 flex items-center justify-between">
         <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-text-3">
           <GitBranch className="h-3.5 w-3.5" />编排过程
@@ -22,7 +21,6 @@ export function ProcessPanel({ subs, critiques, reviewing, settled, cost, answer
       <PlanSection subs={subs} running={running} />
       <SynthSection subs={subs} answer={answer} running={running} />
       <CriticPanel critiques={critiques} reviewing={reviewing} settled={settled} />
-      <CostPanel cost={cost} />
     </aside>
   );
 }

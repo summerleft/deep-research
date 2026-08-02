@@ -23,15 +23,13 @@ export function AnswerPanel({ query, answer, sources, version, revising, note, r
   );
 }
 
-// 完整性批注：独立于正文的系统提示块（partial=黄 / failed=红）。语义上不属于综合稿，故单独渲染。
+// 完整性批注：独立于正文的系统提示块（R5 视觉对齐 ui-design .completeness-note）。
+// 语义上不属于综合稿，故单独渲染。partial/failed 都用 running 底色（黄），与正文 markdown 明显区隔。
 function CompletenessNote({ note }: { note: { level: "partial" | "failed"; text: string } }) {
-  const cls = note.level === "failed"
-    ? "border-running bg-[rgba(191,135,0,0.08)] text-running"
-    : "border-running bg-[rgba(191,135,0,0.06)] text-text-1";
   return (
-    <div className={`mt-6 flex items-start gap-2 rounded-lg border p-3 text-sm ${cls}`}>
+    <div className="mt-6 flex items-start gap-2.5 rounded-lg border border-running bg-running-bg p-3 text-[13px] leading-relaxed text-text-1">
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-running" />
-      <div><b>完整性说明：</b>{note.text}</div>
+      <div><strong className="font-semibold text-running">完整性说明：</strong>{note.text}</div>
     </div>
   );
 }
